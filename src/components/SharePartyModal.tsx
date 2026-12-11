@@ -81,7 +81,7 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
 
   const handleTriggerShare = () => {
     if (!cleanParty || isSharing) return;
-    const finalBaseName = `${lrPart} - ${dd} - ${cleanParty}`;
+    const finalBaseName = `${lrPart}-${dd} ${cleanParty}`;
     onConfirmShare(record, cleanParty, finalBaseName);
   };
 

@@ -49,8 +49,8 @@ export const InAppBiltyPdfModal: React.FC<InAppBiltyPdfModalProps> = ({
     : '';
   const baseFileName = record
     ? partyPart
-      ? `${lrPart} - ${dd} - ${partyPart}`
-      : `${lrPart} - ${dd}`
+      ? `${lrPart}-${dd} ${partyPart}`
+      : `${lrPart}-${dd}`
     : '';
   const displayFileName = baseFileName ? `${baseFileName}.pdf` : '';
 
