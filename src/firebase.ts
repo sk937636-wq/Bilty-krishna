@@ -8,6 +8,7 @@ import {
   signInAnonymously,
   updateProfile,
   signOut,
+  sendPasswordResetEmail,
   onAuthStateChanged,
   onIdTokenChanged,
   User,
@@ -164,6 +165,11 @@ export async function registerWithEmail(email: string, pass: string): Promise<Us
     console.error('Email registration error:', error);
     throw error;
   }
+}
+
+export async function resetPasswordWithEmail(email: string): Promise<void> {
+  const cleanEmail = email.trim();
+  await sendPasswordResetEmail(auth, cleanEmail);
 }
 
 export async function logoutUser(): Promise<void> {

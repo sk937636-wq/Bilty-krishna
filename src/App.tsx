@@ -723,62 +723,60 @@ export default function App() {
                         isKtc ? 'border-red-900' : 'border-blue-900'
                       } p-[3px] shadow-2xs flex items-center justify-between gap-[3px]`}
                     >
-                      {/* Left Side: Inner Entry Box (h-16, flex-1, 2-line LR - DD on top & Party Name + Vehicle Last 4 below) */}
+                      {/* Left Side: Inner Entry Box (h-16, flex-1, 2-line: LR - DD   XXXX on top & Party Name below) */}
                       <div className="flex-1 h-16 rounded-lg bg-white px-3 flex flex-col justify-center gap-1.5 min-w-0 overflow-hidden select-none">
-                        <span
-                          style={{
-                            fontFamily: "'Calibri', sans-serif",
-                            fontWeight: 900,
-                            WebkitTextStroke: isKtc ? '0.4px #450A0A' : '0.4px #020617',
-                            display: 'inline-block',
-                            transform: 'scaleY(1.22)',
-                            transformOrigin: 'left center',
-                          }}
-                          className={`text-[18px] font-black tracking-wide truncate leading-none ${
-                            isKtc ? 'text-red-950' : 'text-slate-950'
-                          }`}
-                        >
-                          {displayLrNo}
-                        </span>
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <span
+                            style={{
+                              fontFamily: "'Calibri', sans-serif",
+                              fontWeight: 900,
+                              WebkitTextStroke: isKtc ? '0.4px #450A0A' : '0.4px #020617',
+                              display: 'inline-block',
+                              transform: 'scaleY(1.22)',
+                              transformOrigin: 'left center',
+                            }}
+                            className={`text-[18px] font-black tracking-wide truncate leading-none ${
+                              isKtc ? 'text-red-950' : 'text-slate-950'
+                            }`}
+                          >
+                            {displayLrNo}
+                          </span>
 
-                        {(rec.partyName || vehicleLast4) && (
-                          <div className="flex items-center gap-3 min-w-0">
-                            {rec.partyName && (
-                              <span
-                                style={{
-                                  fontFamily: "'Calibri', sans-serif",
-                                  fontWeight: 900,
-                                  WebkitTextStroke: '0.4px currentColor',
-                                  display: 'inline-block',
-                                  transform: 'scaleY(1.22)',
-                                  transformOrigin: 'left center',
-                                }}
-                                className={`text-[18px] font-black tracking-wide truncate leading-none uppercase ${
-                                  isKtc ? 'text-red-700' : 'text-blue-700'
-                                }`}
-                              >
-                                {rec.partyName}
-                              </span>
-                            )}
+                          {vehicleLast4 && (
+                            <span
+                              style={{
+                                fontFamily: "'Calibri', sans-serif",
+                                fontWeight: 900,
+                                WebkitTextStroke: isKtc ? '0.4px #450A0A' : '0.4px #020617',
+                                display: 'inline-block',
+                                transform: 'scaleY(1.22)',
+                                transformOrigin: 'left center',
+                              }}
+                              className={`text-[18px] font-black tracking-wide shrink-0 whitespace-nowrap leading-none ${
+                                isKtc ? 'text-red-950' : 'text-slate-950'
+                              }`}
+                            >
+                              {vehicleLast4}
+                            </span>
+                          )}
+                        </div>
 
-                            {vehicleLast4 && (
-                              <span
-                                style={{
-                                  fontFamily: "'Calibri', sans-serif",
-                                  fontWeight: 900,
-                                  WebkitTextStroke: '0.4px currentColor',
-                                  display: 'inline-block',
-                                  transform: 'scaleY(1.22)',
-                                  transformOrigin: 'left center',
-                                }}
-                                className={`text-[18px] font-black tracking-wide shrink-0 whitespace-nowrap leading-none uppercase ${
-                                  isKtc ? 'text-red-700' : 'text-blue-700'
-                                }`}
-                              >
-                                {vehicleLast4}
-                              </span>
-                            )}
-                          </div>
+                        {rec.partyName && (
+                          <span
+                            style={{
+                              fontFamily: "'Calibri', sans-serif",
+                              fontWeight: 900,
+                              WebkitTextStroke: '0.4px currentColor',
+                              display: 'inline-block',
+                              transform: 'scaleY(1.22)',
+                              transformOrigin: 'left center',
+                            }}
+                            className={`text-[18px] font-black tracking-wide truncate leading-none uppercase ${
+                              isKtc ? 'text-red-700' : 'text-blue-700'
+                            }`}
+                          >
+                            {rec.partyName}
+                          </span>
                         )}
                       </div>
 

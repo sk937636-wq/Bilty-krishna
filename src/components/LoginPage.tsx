@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
-import { loginWithEmail, loginWithGoogle } from '../firebase';
+import { loginWithEmail, loginWithGoogle, resetPasswordWithEmail } from '../firebase';
 
 interface LoginPageProps {
   onLoginSuccess: () => void;
@@ -12,16 +12,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [noticeType, setNoticeType] = useState<'error' | 'success'>('error');
 
   const canSignIn = email.trim().length > 0 && password.length > 0 && !isLoading;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) {
+      setNoticeType('error');
       setNotice('Please enter email and password.');
       return;
     }
     setNotice(null);
+    setNoticeType('error');
     setIsLoading(true);
 
     try {
@@ -30,6 +33,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       onLoginSuccess();
     } catch (error: any) {
       setIsLoading(false);
+      setNoticeType('error');
       const msg = error?.message || String(error);
       if (msg.includes('invalid-credential') || msg.includes('user-not-found') || msg.includes('wrong-password')) {
         setNotice('Invalid email or password. Please check your credentials.');
@@ -41,16 +45,52 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     }
   };
 
+  const handleForgotPassword = async () => {
+    if (isLoading) return;
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setNoticeType('error');
+      setNotice('PEHLE APNA EMAIL ENTER KAREIN, FIR FORGOT PASSWORD DABAYEIN.');
+      return;
+    }
+
+    setNotice(null);
+    setIsLoading(true);
+    try {
+      await resetPasswordWithEmail(cleanEmail);
+      setIsLoading(false);
+      setNoticeType('success');
+      setNotice('PASSWORD RESET LINK AAPKE EMAIL PAR BHEJ DIYA GAYA HAI (INBOX / SPAM CHECK KAREIN).');
+    } catch (error: any) {
+      setIsLoading(false);
+      setNoticeType('error');
+      const msg = error?.message || String(error);
+      if (msg.includes('invalid-email')) {
+        setNotice('PLEASE ENTER A VALID EMAIL ADDRESS.');
+      } else if (msg.includes('user-not-found')) {
+        setNotice('IS EMAIL SE KOI ACCOUNT NAHI MILA.');
+      } else if (msg.includes('too-many-requests')) {
+        setNotice('TOO MANY ATTEMPTS. PLEASE TRY AGAIN AFTER SOME TIME.');
+      } else if (msg.includes('network-request-failed')) {
+        setNotice('NETWORK ERROR. PLEASE CHECK YOUR INTERNET CONNECTION.');
+      } else {
+        setNotice(msg.replace('Firebase: ', ''));
+      }
+    }
+  };
+
   const handleGoogleLogin = async () => {
     if (isLoading) return;
     setIsLoading(true);
     setNotice(null);
+    setNoticeType('error');
     try {
       await loginWithGoogle();
       setIsLoading(false);
       onLoginSuccess();
     } catch (error: any) {
       setIsLoading(false);
+      setNoticeType('error');
       const msg = error?.message || String(error);
       if (msg.includes('popup-closed-by-user')) {
         setNotice('Google sign-in cancelled.');
@@ -158,13 +198,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           <div className="flex justify-end pt-1">
             <button
               type="button"
-              onClick={() => setNotice('PLEASE CONTACT ADMIN TO RESET PASSWORD.')}
+              disabled={isLoading}
+              onClick={handleForgotPassword}
               style={{
                 fontFamily: "'Calibri', sans-serif",
                 fontWeight: 900,
                 WebkitTextStroke: '0.35px currentColor',
               }}
-              className="text-[14px] font-black text-[#1E70EB] hover:text-[#1558BD] tracking-wide uppercase cursor-pointer"
+              className="text-[14px] font-black text-[#1E70EB] hover:text-[#1558BD] tracking-wide uppercase cursor-pointer disabled:opacity-50"
             >
               <span style={{ display: 'inline-block', transform: 'scaleY(1.22)' }}>
                 FORGOT PASSWORD?
@@ -180,7 +221,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                 WebkitTextStroke: '0.3px currentColor',
                 transform: 'scaleY(1.18)',
               }}
-              className="text-[14px] font-black text-rose-600 text-center bg-rose-50 p-2 rounded-lg border border-rose-100 uppercase"
+              className={`text-[14px] font-black text-center p-2 rounded-lg border uppercase ${
+                noticeType === 'success'
+                  ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                  : 'text-rose-600 bg-rose-50 border-rose-100'
+              }`}
             >
               {notice}
             </p>
