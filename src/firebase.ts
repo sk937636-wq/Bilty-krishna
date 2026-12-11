@@ -9,6 +9,7 @@ import {
   updateProfile,
   signOut,
   onAuthStateChanged,
+  onIdTokenChanged,
   User,
 } from 'firebase/auth';
 import {
@@ -18,6 +19,7 @@ import {
   collection,
   setDoc,
   deleteDoc,
+  writeBatch,
   onSnapshot,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -25,6 +27,7 @@ import { BiltyRecord, CompanyProfile } from './types';
 
 // Initialize Firebase SDK
 const app = initializeApp(firebaseConfig);
+const projectId = (firebaseConfig as { projectId?: string }).projectId || 'aerobic-tribute-m9brs';
 const firestoreDatabaseId =
   (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || 'celebrity888-222-db';
 export const db = initializeFirestore(
@@ -34,6 +37,36 @@ export const db = initializeFirestore(
 );
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+
+// Pre-cache the current user's ID token so keepalive REST deletes execute synchronously on tap
+// before mobile screen lock can suspend JS timers or WebChannel streams.
+let cachedIdToken: string | null = null;
+onIdTokenChanged(auth, async (user) => {
+  if (user) {
+    try {
+      cachedIdToken = await user.getIdToken();
+    } catch (_) {
+      cachedIdToken = null;
+    }
+  } else {
+    cachedIdToken = null;
+  }
+});
+
+function fireKeepaliveRestDelete(colName: string, docId: string, token: string): void {
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    projectId
+  )}/databases/${encodeURIComponent(firestoreDatabaseId)}/documents/${encodeURIComponent(
+    colName
+  )}/${encodeURIComponent(docId)}`;
+  fetch(url, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    keepalive: true,
+  }).catch(() => {});
+}
 
 export enum OperationType {
   CREATE = 'create',
@@ -247,20 +280,12 @@ export async function saveBiltyToCloud(bilty: BiltyRecord): Promise<void> {
   const path = `${colName}/${docId}`;
   try {
     await setDoc(doc(db, colName, docId), safePayload);
-    // Cleanup from the opposite collection or legacy 'bilties' if moving or re-saving
-    const oppositeCol = colName === 'ktc' ? 'krl' : 'ktc';
-    try {
-      await deleteDoc(doc(db, oppositeCol, docId));
-    } catch (_) {}
-    try {
-      await deleteDoc(doc(db, 'bilties', docId));
-    } catch (_) {}
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
-// Delete Bilty from Cloud Firestore
+// Delete Bilty from Cloud Firestore with instant OS-level keepalive REST request + single atomic batch
 export async function deleteBiltyFromCloud(biltyId: string, companyId?: string): Promise<void> {
   markBiltyIdDeletedLocally(biltyId);
   const safeId = biltyId.replace(/[^a-zA-Z0-9_\-]/g, '_');
@@ -269,16 +294,36 @@ export async function deleteBiltyFromCloud(biltyId: string, companyId?: string):
   const path = `${colName}/${safeId}`;
   const candidateIds = Array.from(new Set([safeId, biltyId].filter(Boolean)));
 
+  // 1. Immediately dispatch OS-level keepalive HTTP DELETE requests so even if the phone screen
+  // is locked 0.1s after tapping Delete, the browser's network layer finishes deleting in Firestore.
+  const dispatchKeepalive = (token: string) => {
+    for (const id of candidateIds) {
+      fireKeepaliveRestDelete(colName, id, token);
+      fireKeepaliveRestDelete(oppositeCol, id, token);
+    }
+  };
+
+  if (cachedIdToken) {
+    dispatchKeepalive(cachedIdToken);
+  } else if (auth.currentUser) {
+    auth.currentUser
+      .getIdToken()
+      .then((token) => {
+        cachedIdToken = token;
+        dispatchKeepalive(token);
+      })
+      .catch(() => {});
+  }
+
+  // 2. Commit a single atomic Firestore batch (1 network packet instead of sequential deleteDoc calls)
   try {
-    await Promise.all(
-      candidateIds.map((id) => deleteDoc(doc(db, colName, id)))
-    );
-    await Promise.allSettled(
-      candidateIds.flatMap((id) => [
-        deleteDoc(doc(db, oppositeCol, id)),
-        deleteDoc(doc(db, 'bilties', id)),
-      ])
-    );
+    const batch = writeBatch(db);
+    for (const id of candidateIds) {
+      batch.delete(doc(db, colName, id));
+      batch.delete(doc(db, oppositeCol, id));
+      batch.delete(doc(db, 'bilties', id));
+    }
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

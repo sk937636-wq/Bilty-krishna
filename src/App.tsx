@@ -14,7 +14,7 @@ import { BiltyPreview } from './components/BiltyPreview';
 import { FastScrollerLeft } from './components/FastScrollerLeft';
 import { InAppBiltyPdfModal } from './components/InAppBiltyPdfModal';
 import { LoginPage } from './components/LoginPage';
-import { SharePartyModal } from './components/SharePartyModal';
+import { SharePartyModal, getInDateDay } from './components/SharePartyModal';
 import { BiltyRecord, CompanyId } from './types';
 import { DEFAULT_COMPANY_PROFILE, KTC_COMPANY_PROFILE } from './utils/storage';
 import { generateBiltyPdfFile } from './utils/pdfExport';
@@ -174,13 +174,20 @@ export default function App() {
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toUpperCase();
     if (!q) return companyRecords;
-    return companyRecords.filter(
-      (r) =>
-        String(r.lrNo || '').toUpperCase().includes(q) ||
+    return companyRecords.filter((r) => {
+      const dd = r.inDate || r.date ? getInDateDay(r.inDate || r.date) : '';
+      const lrStr = String(r.lrNo || '').toUpperCase();
+      const lrWithDd = dd ? `${lrStr} - ${dd}` : lrStr;
+      const lrCompactDd = dd ? `${lrStr}-${dd}` : lrStr;
+      return (
+        lrStr.includes(q) ||
+        lrWithDd.includes(q) ||
+        lrCompactDd.includes(q) ||
         String(r.vehicleNo || '').toUpperCase().includes(q) ||
         String(r.partyName || '').toUpperCase().includes(q) ||
         String(r.inDate || '').toUpperCase().includes(q)
-    );
+      );
+    });
   }, [companyRecords, searchQuery]);
 
   // Real-time Firestore authoritative sync when logged in (add, edit, and delete)
@@ -694,6 +701,8 @@ export default function App() {
               <div className="space-y-2">
                 {filteredRecords.map((rec) => {
                   const isCurrentSharing = sharingId === rec.id;
+                  const dd = rec.inDate || rec.date ? getInDateDay(rec.inDate || rec.date) : '';
+                  const displayLrNo = dd ? `${rec.lrNo} - ${dd}` : rec.lrNo;
                   return (
                     <div
                       key={rec.id}
@@ -716,7 +725,7 @@ export default function App() {
                             isKtc ? 'text-red-950' : 'text-slate-950'
                           }`}
                         >
-                          {rec.lrNo}
+                          {displayLrNo}
                         </span>
 
                         {rec.partyName && (
