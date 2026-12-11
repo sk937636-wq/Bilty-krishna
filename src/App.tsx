@@ -177,14 +177,17 @@ export default function App() {
     return companyRecords.filter((r) => {
       const dd = r.inDate || r.date ? getInDateDay(r.inDate || r.date) : '';
       const lrStr = String(r.lrNo || '').toUpperCase();
-      const lrWithDd = dd ? `${lrStr} - ${dd}` : lrStr;
+      const partyStr = String(r.partyName || '').toUpperCase();
       const lrCompactDd = dd ? `${lrStr}-${dd}` : lrStr;
+      const lrWithDd = dd ? `${lrStr} - ${dd}` : lrStr;
+      const fullLabel = partyStr ? `${lrCompactDd} ${partyStr}` : lrCompactDd;
       return (
         lrStr.includes(q) ||
-        lrWithDd.includes(q) ||
         lrCompactDd.includes(q) ||
+        lrWithDd.includes(q) ||
+        fullLabel.includes(q) ||
         String(r.vehicleNo || '').toUpperCase().includes(q) ||
-        String(r.partyName || '').toUpperCase().includes(q) ||
+        partyStr.includes(q) ||
         String(r.inDate || '').toUpperCase().includes(q)
       );
     });
@@ -702,7 +705,7 @@ export default function App() {
                 {filteredRecords.map((rec) => {
                   const isCurrentSharing = sharingId === rec.id;
                   const dd = rec.inDate || rec.date ? getInDateDay(rec.inDate || rec.date) : '';
-                  const displayLrNo = dd ? `${rec.lrNo} - ${dd}` : rec.lrNo;
+                  const displayLrNo = dd ? `${rec.lrNo}-${dd}` : rec.lrNo;
                   return (
                     <div
                       key={rec.id}
@@ -710,8 +713,8 @@ export default function App() {
                         isKtc ? 'border-red-900' : 'border-blue-900'
                       } p-[3px] shadow-2xs flex items-center justify-between gap-[3px]`}
                     >
-                      {/* Left Side: Inner Entry Box (h-16, flex-1, no inner border) */}
-                      <div className="flex-1 h-16 rounded-lg bg-white px-3 flex flex-col justify-center gap-1.5 min-w-0 overflow-hidden select-none">
+                      {/* Left Side: Inner Entry Box (h-16, flex-1, shows LR-DD PARTY NAME) */}
+                      <div className="flex-1 h-16 rounded-lg bg-white px-3 flex flex-wrap items-center content-center gap-x-2 gap-y-1.5 min-w-0 overflow-hidden select-none">
                         <span
                           style={{
                             fontFamily: "'Calibri', sans-serif",
@@ -721,7 +724,7 @@ export default function App() {
                             transform: 'scaleY(1.22)',
                             transformOrigin: 'left center',
                           }}
-                          className={`text-[18px] font-black tracking-wide truncate leading-none ${
+                          className={`text-[18px] font-black tracking-wide whitespace-nowrap leading-none ${
                             isKtc ? 'text-red-950' : 'text-slate-950'
                           }`}
                         >
@@ -738,7 +741,7 @@ export default function App() {
                               transform: 'scaleY(1.22)',
                               transformOrigin: 'left center',
                             }}
-                            className={`text-[18px] font-black tracking-wide truncate leading-none uppercase ${
+                            className={`text-[18px] font-black tracking-wide truncate max-w-full leading-none uppercase ${
                               isKtc ? 'text-red-700' : 'text-blue-700'
                             }`}
                           >
