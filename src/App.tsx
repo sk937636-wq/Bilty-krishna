@@ -807,7 +807,7 @@ export default function App() {
                         isKtc ? 'border-red-900' : 'border-blue-900'
                       } px-2.5 pt-2.5 pb-1 shadow-2xs flex flex-col gap-0.5`}
                     >
-                      {/* Top Row: Left = LR NO | Center = Full Vehicle No | Right = DD MMM YYYY */}
+                      {/* Top Row: Left = DD MMM YYYY | Center = LR NO | Right = Full Vehicle No */}
                       <div className="w-full min-w-0 py-0.5 select-none grid grid-cols-[auto_1fr_auto] items-baseline gap-2">
                         <span
                           style={{
@@ -822,7 +822,7 @@ export default function App() {
                             isKtc ? 'text-red-950' : 'text-slate-950'
                           }`}
                         >
-                          {rec.lrNo}
+                          {formattedFullDate}
                         </span>
 
                         <span
@@ -838,7 +838,7 @@ export default function App() {
                             isKtc ? 'text-red-950' : 'text-slate-950'
                           }`}
                         >
-                          {fullVehicleNo}
+                          {rec.lrNo}
                         </span>
 
                         <span
@@ -854,7 +854,7 @@ export default function App() {
                             isKtc ? 'text-red-950' : 'text-slate-950'
                           }`}
                         >
-                          {formattedFullDate}
+                          {fullVehicleNo}
                         </span>
                       </div>
 
@@ -899,16 +899,27 @@ export default function App() {
                         </div>
                       )}
 
-                      {/* Bottom Row: Left = Share | Center = Edit | Right = Delete */}
+                      {/* Bottom Row: Left = Delete | Center = Share | Right = Edit */}
                       <div className="w-full flex items-center justify-between">
-                        {/* 1. Share Action Button (Left) */}
+                        {/* 1. Delete Action Button (Left) */}
+                        <button
+                          type="button"
+                          onClick={() => setDeletingRecord(rec)}
+                          aria-label="Delete Bilty"
+                          title="DELETE"
+                          className="-ml-2 w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-red-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                        >
+                          <Trash2 className="w-5 h-5 stroke-[2.75]" />
+                        </button>
+
+                        {/* 2. Share Action Button (Center) */}
                         <button
                           type="button"
                           disabled={isCurrentSharing}
                           onClick={() => setShareModalRecord(rec)}
                           aria-label="Share Bilty"
                           title="SHARE"
-                          className="-ml-2 w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-green-500 disabled:opacity-60 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                          className="w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-green-500 disabled:opacity-60 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
                         >
                           {isCurrentSharing ? (
                             <Loader2 className="w-5 h-5 animate-spin stroke-[2.75]" />
@@ -917,7 +928,7 @@ export default function App() {
                           )}
                         </button>
 
-                        {/* 2. Edit Action Button (Center) */}
+                        {/* 3. Edit Action Button (Right) */}
                         <button
                           type="button"
                           onClick={() => {
@@ -926,20 +937,9 @@ export default function App() {
                           }}
                           aria-label="Edit Bilty"
                           title="EDIT"
-                          className="w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-amber-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                          className="-mr-2 w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-amber-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
                         >
                           <Pencil className="w-5 h-5 stroke-[2.75]" />
-                        </button>
-
-                        {/* 3. Delete Action Button (Right) */}
-                        <button
-                          type="button"
-                          onClick={() => setDeletingRecord(rec)}
-                          aria-label="Delete Bilty"
-                          title="DELETE"
-                          className="-mr-2 w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-red-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
-                        >
-                          <Trash2 className="w-5 h-5 stroke-[2.75]" />
                         </button>
                       </div>
                     </div>
