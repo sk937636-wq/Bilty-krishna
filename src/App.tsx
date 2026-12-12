@@ -807,7 +807,7 @@ export default function App() {
                         isKtc ? 'border-red-900' : 'border-blue-900'
                       } px-2.5 pt-2.5 pb-1 shadow-2xs flex flex-col gap-0.5`}
                     >
-                      {/* Top Row: Left = LR NO | Center = DD-MMM-YYYY | Right = Full Vehicle No */}
+                      {/* Top Row: Left = LR NO | Center = Full Vehicle No | Right = DD MMM YYYY */}
                       <div className="w-full min-w-0 py-0.5 select-none grid grid-cols-[auto_1fr_auto] items-baseline gap-2">
                         <span
                           style={{
@@ -838,7 +838,7 @@ export default function App() {
                             isKtc ? 'text-red-950' : 'text-slate-950'
                           }`}
                         >
-                          {formattedFullDate}
+                          {fullVehicleNo}
                         </span>
 
                         <span
@@ -854,7 +854,7 @@ export default function App() {
                             isKtc ? 'text-red-950' : 'text-slate-950'
                           }`}
                         >
-                          {fullVehicleNo}
+                          {formattedFullDate}
                         </span>
                       </div>
 

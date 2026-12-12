@@ -282,11 +282,7 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
               fontWeight: 900,
               WebkitTextStroke: '0.4px currentColor',
             }}
-            className={`w-full h-14 sm:h-16 rounded-[12px] border-[2.5px] border-slate-950 disabled:opacity-50 text-slate-950 text-[14px] sm:text-[15px] font-black shadow-xs transition-all cursor-pointer uppercase flex items-center justify-center tracking-wide whitespace-nowrap ${
-              isKtc
-                ? 'bg-[#FEE2E2] hover:bg-[#FECACA]'
-                : 'bg-[#DBEAFE] hover:bg-[#BFDBFE]'
-            }`}
+            className="w-full h-14 sm:h-16 rounded-[12px] border-[2.5px] border-slate-950 disabled:opacity-50 text-slate-950 text-[14px] sm:text-[15px] font-black shadow-xs transition-all cursor-pointer uppercase flex items-center justify-center tracking-wide whitespace-nowrap bg-[#BBF7D0] hover:bg-[#86EFAC]"
           >
             <span style={{ display: 'inline-block', transform: 'scaleY(1.25)' }}>
               CANCEL
