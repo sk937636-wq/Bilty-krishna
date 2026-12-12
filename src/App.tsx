@@ -38,6 +38,49 @@ function formatDateDdMmYyyy(dateStr?: string): string {
   return dateStr;
 }
 
+const SHORT_MONTHS = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AUG',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DEC',
+];
+
+function formatDateDdMmmYyyy(dateStr?: string): string {
+  if (!dateStr) return '';
+  const clean = dateStr.trim();
+  const parts = clean.includes('-')
+    ? clean.split('-')
+    : clean.includes('/')
+    ? clean.split('/')
+    : [];
+  if (parts.length === 3) {
+    let yyyy = '';
+    let mm = 0;
+    let dd = '';
+    if (parts[0].length === 4) {
+      yyyy = parts[0];
+      mm = parseInt(parts[1], 10);
+      dd = parts[2].padStart(2, '0');
+    } else if (parts[2].length === 4) {
+      dd = parts[0].padStart(2, '0');
+      mm = parseInt(parts[1], 10);
+      yyyy = parts[2];
+    }
+    if (yyyy && mm >= 1 && mm <= 12 && dd) {
+      return `${dd}-${SHORT_MONTHS[mm - 1]}-${yyyy}`;
+    }
+  }
+  return clean.toUpperCase();
+}
+
 function getVehicleLast4Digits(vehicleNo?: string): string {
   const clean = String(vehicleNo || '').trim();
   if (!clean) return '';
@@ -185,15 +228,19 @@ export default function App() {
     if (!q) return companyRecords;
     return companyRecords.filter((r) => {
       const dd = r.inDate || r.date ? getInDateDay(r.inDate || r.date) : '';
+      const fullDateStr = formatDateDdMmmYyyy(r.inDate || r.date);
       const lrStr = String(r.lrNo || '').toUpperCase();
       const partyStr = String(r.partyName || '').toUpperCase();
       const lrCompactDd = dd ? `${lrStr}-${dd}` : lrStr;
       const lrWithDd = dd ? `${lrStr} - ${dd}` : lrStr;
+      const lrWithFullDate = fullDateStr ? `${lrStr} - ${fullDateStr}` : lrStr;
       const fullLabel = partyStr ? `${lrCompactDd} ${partyStr}` : lrCompactDd;
       return (
         lrStr.includes(q) ||
         lrCompactDd.includes(q) ||
         lrWithDd.includes(q) ||
+        lrWithFullDate.includes(q) ||
+        fullDateStr.includes(q) ||
         fullLabel.includes(q) ||
         String(r.vehicleNo || '').toUpperCase().includes(q) ||
         partyStr.includes(q) ||
@@ -713,8 +760,10 @@ export default function App() {
               <div className="space-y-2">
                 {filteredRecords.map((rec) => {
                   const isCurrentSharing = sharingId === rec.id;
-                  const dd = rec.inDate || rec.date ? getInDateDay(rec.inDate || rec.date) : '';
-                  const displayLrNo = dd ? `${rec.lrNo} - ${dd}` : rec.lrNo;
+                  const formattedFullDate = formatDateDdMmmYyyy(rec.inDate || rec.date);
+                  const displayLrNo = formattedFullDate
+                    ? `${rec.lrNo} - ${formattedFullDate}`
+                    : rec.lrNo;
                   const vehicleLast4 = getVehicleLast4Digits(rec.vehicleNo);
                   return (
                     <div
@@ -723,9 +772,9 @@ export default function App() {
                         isKtc ? 'border-red-900' : 'border-blue-900'
                       } p-[3px] shadow-2xs flex items-center justify-between gap-[3px]`}
                     >
-                      {/* Left Side: Inner Entry Box (h-16, flex-1, 2-line: LR - DD   XXXX on top & Party Name below) */}
-                      <div className="flex-1 h-16 rounded-lg bg-white px-3 flex flex-col justify-center gap-1.5 min-w-0 overflow-hidden select-none">
-                        <div className="flex items-center gap-3.5 min-w-0">
+                      {/* Left Side: Inner Entry Box (h-16, flex-1, 2-line: LR - DD-MMM-YYYY   XXXX on top & Party Name below) */}
+                      <div className="flex-1 h-16 rounded-lg bg-white px-2.5 sm:px-3 flex flex-col justify-center gap-1.5 min-w-0 overflow-hidden select-none">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
                           <span
                             style={{
                               fontFamily: "'Calibri', sans-serif",
@@ -735,7 +784,7 @@ export default function App() {
                               transform: 'scaleY(1.22)',
                               transformOrigin: 'left center',
                             }}
-                            className={`text-[18px] font-black tracking-wide truncate leading-none ${
+                            className={`text-[13.5px] min-[390px]:text-[15px] sm:text-[18px] font-black tracking-normal sm:tracking-wide truncate leading-none ${
                               isKtc ? 'text-red-950' : 'text-slate-950'
                             }`}
                           >
@@ -752,7 +801,7 @@ export default function App() {
                                 transform: 'scaleY(1.22)',
                                 transformOrigin: 'left center',
                               }}
-                              className={`text-[18px] font-black tracking-wide shrink-0 whitespace-nowrap leading-none ${
+                              className={`text-[13.5px] min-[390px]:text-[15px] sm:text-[18px] font-black tracking-normal sm:tracking-wide shrink-0 whitespace-nowrap leading-none ${
                                 isKtc ? 'text-red-950' : 'text-slate-950'
                               }`}
                             >
