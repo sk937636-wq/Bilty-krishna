@@ -154,7 +154,7 @@ export const FastScrollerLeft: React.FC<FastScrollerLeftProps> = ({
       {/* Left-Side Scroller Track & Clean 0.5cm Grey Pill Thumb with minimal spacing */}
       <div
         style={{ paddingBottom: `${bottomPaddingPx}px` }}
-        className="shrink-0 -ml-1.5 mr-[3px] flex flex-col select-none touch-none"
+        className="shrink-0 -ml-0.5 mr-[6px] sm:mr-[8px] flex flex-col select-none touch-none"
       >
         <div
           ref={trackRef}
@@ -214,7 +214,7 @@ export const FastScrollerLeft: React.FC<FastScrollerLeftProps> = ({
           recalculateMetrics();
           triggerActiveFade();
         }}
-        className="flex-1 min-w-0 overflow-y-auto overscroll-y-contain no-scrollbar pb-6"
+        className="flex-1 min-w-0 overflow-y-auto overscroll-y-contain no-scrollbar pr-[10px] sm:pr-[12px] pb-6"
       >
         {children}
       </div>

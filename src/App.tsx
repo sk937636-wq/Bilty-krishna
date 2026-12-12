@@ -75,19 +75,10 @@ function formatDateDdMmmYyyy(dateStr?: string): string {
       yyyy = parts[2];
     }
     if (yyyy && mm >= 1 && mm <= 12 && dd) {
-      return `${dd}-${SHORT_MONTHS[mm - 1]}-${yyyy}`;
+      return `${dd} ${SHORT_MONTHS[mm - 1]} ${yyyy}`;
     }
   }
   return clean.toUpperCase();
-}
-
-function getVehicleLast4Digits(vehicleNo?: string): string {
-  const clean = String(vehicleNo || '').trim();
-  if (!clean) return '';
-  const trailingMatch = clean.match(/(\d{1,4})\s*$/);
-  if (trailingMatch) return trailingMatch[1];
-  const allDigits = clean.replace(/\D/g, '');
-  return allDigits.slice(-4);
 }
 
 export default function App() {
@@ -130,9 +121,37 @@ export default function App() {
   const [readyPdfShare, setReadyPdfShare] = useState<{
     record: BiltyRecord;
     partyName: string;
+    fromLocation: string;
     file: File;
   } | null>(null);
   const [viewingPdfRecord, setViewingPdfRecord] = useState<BiltyRecord | null>(null);
+  const menuContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+
+    const closeMenu = () => setIsMenuOpen(false);
+    const handleTouchMove = (e: TouchEvent) => {
+      if (
+        menuContainerRef.current &&
+        e.target instanceof Node &&
+        menuContainerRef.current.contains(e.target)
+      ) {
+        return;
+      }
+      setIsMenuOpen(false);
+    };
+
+    window.addEventListener('scroll', closeMenu, { capture: true, passive: true });
+    window.addEventListener('wheel', closeMenu, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', closeMenu, true);
+      window.removeEventListener('wheel', closeMenu);
+      window.removeEventListener('touchmove', handleTouchMove);
+    };
+  }, [isMenuOpen]);
 
 
   useEffect(() => {
@@ -265,9 +284,17 @@ export default function App() {
     };
   }, [isLoggedIn]);
 
-  const markRecordAsShared = async (recordOrId: BiltyRecord | string, partyName?: string) => {
+  const markRecordAsShared = async (
+    recordOrId: BiltyRecord | string,
+    partyName?: string,
+    fromLocation?: string
+  ) => {
     const targetId = typeof recordOrId === 'string' ? recordOrId : recordOrId.id;
     const cleanParty = partyName ? partyName.trim().toUpperCase() : undefined;
+    const hasFromUpdate = fromLocation !== undefined;
+    const cleanFrom = hasFromUpdate
+      ? fromLocation.trim().toUpperCase().slice(0, 128)
+      : undefined;
     const now = Date.now();
 
     const baseRecord =
@@ -280,6 +307,7 @@ export default function App() {
           ...baseRecord,
           companyId: baseRecord.companyId || activeCompany,
           partyName: cleanParty || baseRecord.partyName,
+          fromCity: hasFromUpdate ? cleanFrom || '' : baseRecord.fromCity,
           isShared: true,
           sharedAt: now,
           updatedAt: now,
@@ -293,6 +321,7 @@ export default function App() {
             ...item,
             companyId: item.companyId || activeCompany,
             partyName: cleanParty || item.partyName,
+            fromCity: hasFromUpdate ? cleanFrom || '' : item.fromCity,
             isShared: true,
             sharedAt: now,
             updatedAt: now,
@@ -364,22 +393,25 @@ export default function App() {
     }
   };
 
-  // Generate PDF with "LR NO - DD - PARTY NAME.pdf" filename and share on WhatsApp
+  // Generate PDF with "LR NO - DD PARTY NAME.pdf" filename and share on WhatsApp
   const handleShareBiltyPdf = async (
     record: BiltyRecord,
     partyName: string,
-    pdfFileName: string
+    pdfFileName: string,
+    fromLocation: string
   ) => {
     if (sharingId) return;
     setSharingId(record.id);
-    setActiveBiltyForPdf(record);
+    // Keep FROM blank on the generated PDF document (Home-page-only field)
+    setActiveBiltyForPdf({ ...record, fromCity: '' });
 
     const cleanParty = partyName.trim().toUpperCase();
+    const cleanFrom = fromLocation.trim().toUpperCase().slice(0, 128);
     const cleanBaseName = pdfFileName.replace(/\.pdf$/i, '').trim();
     const explicitFileName = `${cleanBaseName}.pdf`;
 
-    // Save shared party name immediately so it appears below the LR number on the card
-    markRecordAsShared(record, cleanParty);
+    // Save shared party name & FROM location immediately so they appear on the Home card
+    markRecordAsShared(record, cleanParty, cleanFrom);
 
     // Wait for React to render the selected Bilty in the offscreen BiltyPreview
     await new Promise((r) => setTimeout(r, 120));
@@ -428,7 +460,12 @@ export default function App() {
           return;
         }
         // If browser blocked async share after download due to gesture timeout, show 1-tap instant share modal
-        setReadyPdfShare({ record, partyName: cleanParty, file: pdfFile });
+        setReadyPdfShare({
+          record,
+          partyName: cleanParty,
+          fromLocation: cleanFrom,
+          file: pdfFile,
+        });
         return;
       }
     }
@@ -447,13 +484,13 @@ export default function App() {
   // Instant synchronous share when user taps the ready PDF button
   const handleInstantShareReadyPdf = async () => {
     if (!readyPdfShare) return;
-    const { record, partyName, file } = readyPdfShare;
+    const { record, partyName, fromLocation, file } = readyPdfShare;
     try {
       if (navigator.share) {
         await navigator.share({
           files: [file],
         });
-        markRecordAsShared(record.id, partyName);
+        markRecordAsShared(record.id, partyName, fromLocation);
       }
     } catch (err: any) {
       if (err?.name !== 'AbortError') {
@@ -466,7 +503,7 @@ export default function App() {
         link.click();
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(url), 5000);
-        markRecordAsShared(record.id, partyName);
+        markRecordAsShared(record.id, partyName, fromLocation);
       }
     } finally {
       setReadyPdfShare(null);
@@ -533,7 +570,7 @@ export default function App() {
     >
       <div className="max-w-xl sm:max-w-3xl w-full mx-auto flex-1 min-h-0 flex flex-col px-2 sm:px-4 pt-2 sm:pt-3">
         {/* LOCKED HEADER: Company Title + Plus Button (Above 3-Dot) + Search Bar + Three-Dot Menu */}
-        <div className="shrink-0 space-y-2 pb-2 pl-[3px] z-30 bg-slate-50 select-none touch-none">
+        <div className="shrink-0 space-y-2 pb-2 px-[10px] sm:px-[12px] z-30 bg-slate-50 select-none touch-none">
           {/* Top Row: Company Title Indicator (Left) + Plus Icon Button (Right, directly above Three-Dot Menu & same w-12 h-12 size) */}
           <div className="flex items-center justify-between">
             <span
@@ -645,7 +682,7 @@ export default function App() {
             </div>
 
             {/* Right Side Three-Dot Menu Button & Dropdown */}
-            <div className="relative" onClick={(e) => e.stopPropagation()}>
+            <div ref={menuContainerRef} className="relative" onClick={(e) => e.stopPropagation()}>
               <button
                 type="button"
                 onClick={() => setIsMenuOpen((prev) => !prev)}
@@ -658,7 +695,7 @@ export default function App() {
               </button>
 
               {isMenuOpen && (
-                <div className="absolute right-0 mt-2 w-[143px] sm:w-[179px] h-[156px] bg-white border-[2px] border-slate-900 rounded-xl shadow-xl z-50 overflow-hidden flex flex-col">
+                <div className="absolute right-0 mt-2 w-[116px] sm:w-[128px] h-[156px] bg-white border-[2px] border-slate-900 rounded-xl shadow-xl z-50 overflow-hidden flex flex-col">
                   {/* Company 1: ROADLINES */}
                   <button
                     type="button"
@@ -672,7 +709,7 @@ export default function App() {
                       fontWeight: 900,
                       WebkitTextStroke: '0.35px currentColor',
                     }}
-                    className={`flex-1 w-full px-2 text-center text-[15px] font-black flex items-center justify-center transition-colors cursor-pointer uppercase tracking-wide border-b border-slate-200 whitespace-nowrap ${
+                    className={`flex-1 w-full px-1.5 text-center text-[15px] font-black flex items-center justify-center transition-colors cursor-pointer uppercase tracking-wide border-b border-slate-200 whitespace-nowrap ${
                       activeCompany === 'KRL'
                         ? 'bg-[#DBEAFE] text-blue-950'
                         : 'text-slate-950 hover:bg-slate-100'
@@ -696,7 +733,7 @@ export default function App() {
                       fontWeight: 900,
                       WebkitTextStroke: '0.35px currentColor',
                     }}
-                    className={`flex-1 w-full px-2 text-center text-[15px] font-black flex items-center justify-center transition-colors cursor-pointer uppercase tracking-wide border-b border-slate-200 whitespace-nowrap ${
+                    className={`flex-1 w-full px-1.5 text-center text-[15px] font-black flex items-center justify-center transition-colors cursor-pointer uppercase tracking-wide border-b border-slate-200 whitespace-nowrap ${
                       activeCompany === 'KTC'
                         ? 'bg-[#FEE2E2] text-red-950'
                         : 'text-slate-950 hover:bg-slate-100'
@@ -718,7 +755,7 @@ export default function App() {
                       fontWeight: 900,
                       WebkitTextStroke: '0.35px currentColor',
                     }}
-                    className="flex-1 w-full px-2 text-center text-[15px] font-black text-red-600 hover:bg-red-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer uppercase tracking-wide whitespace-nowrap"
+                    className="flex-1 w-full px-1.5 text-center text-[15px] font-black text-red-600 hover:bg-red-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer uppercase tracking-wide whitespace-nowrap"
                   >
                     <LogOut className="w-4 h-4 stroke-[2.75] shrink-0" />
                     <span style={{ display: 'inline-block', transform: 'scaleY(1.22)' }}>
@@ -761,19 +798,17 @@ export default function App() {
                 {filteredRecords.map((rec) => {
                   const isCurrentSharing = sharingId === rec.id;
                   const formattedFullDate = formatDateDdMmmYyyy(rec.inDate || rec.date);
-                  const displayLrNo = formattedFullDate
-                    ? `${rec.lrNo} - ${formattedFullDate}`
-                    : rec.lrNo;
-                  const vehicleLast4 = getVehicleLast4Digits(rec.vehicleNo);
+                  const fullVehicleNo = String(rec.vehicleNo || '').trim().toUpperCase();
+                  const cleanFromCity = String(rec.fromCity || '').trim().toUpperCase();
                   return (
                     <div
                       key={rec.id}
                       className={`rounded-xl border-[2px] bg-white ${
                         isKtc ? 'border-red-900' : 'border-blue-900'
-                      } px-3 pt-2.5 pb-1 shadow-2xs flex flex-col gap-0.5`}
+                      } px-2.5 pt-2.5 pb-1 shadow-2xs flex flex-col gap-0.5`}
                     >
-                      {/* Top Row: Full Width LR - DD-MMM-YYYY   XXXX (18px bold, never obstructed by buttons) */}
-                      <div className="w-full flex items-center gap-3 min-w-0 py-0.5 overflow-hidden select-none">
+                      {/* Top Row: Left = LR NO | Center = DD-MMM-YYYY | Right = Full Vehicle No */}
+                      <div className="w-full min-w-0 py-0.5 select-none grid grid-cols-[auto_1fr_auto] items-baseline gap-2">
                         <span
                           style={{
                             fontFamily: "'Calibri', sans-serif",
@@ -783,96 +818,129 @@ export default function App() {
                             transform: 'scaleY(1.22)',
                             transformOrigin: 'left center',
                           }}
-                          className={`text-[18px] font-black tracking-wide truncate leading-none ${
+                          className={`text-[18px] font-black tracking-normal leading-[1.35] whitespace-nowrap uppercase text-left ${
                             isKtc ? 'text-red-950' : 'text-slate-950'
                           }`}
                         >
-                          {displayLrNo}
+                          {rec.lrNo}
                         </span>
 
-                        {vehicleLast4 && (
-                          <span
-                            style={{
-                              fontFamily: "'Calibri', sans-serif",
-                              fontWeight: 900,
-                              WebkitTextStroke: isKtc ? '0.4px #450A0A' : '0.4px #020617',
-                              display: 'inline-block',
-                              transform: 'scaleY(1.22)',
-                              transformOrigin: 'left center',
-                            }}
-                            className={`text-[18px] font-black tracking-wide shrink-0 whitespace-nowrap leading-none ${
-                              isKtc ? 'text-red-950' : 'text-slate-950'
-                            }`}
-                          >
-                            {vehicleLast4}
-                          </span>
-                        )}
+                        <span
+                          style={{
+                            fontFamily: "'Calibri', sans-serif",
+                            fontWeight: 900,
+                            WebkitTextStroke: isKtc ? '0.4px #450A0A' : '0.4px #020617',
+                            display: 'inline-block',
+                            transform: 'scaleY(1.22)',
+                            transformOrigin: 'center center',
+                          }}
+                          className={`text-[18px] font-black tracking-normal leading-[1.35] whitespace-nowrap uppercase text-center justify-self-center ${
+                            isKtc ? 'text-red-950' : 'text-slate-950'
+                          }`}
+                        >
+                          {formattedFullDate}
+                        </span>
+
+                        <span
+                          style={{
+                            fontFamily: "'Calibri', sans-serif",
+                            fontWeight: 900,
+                            WebkitTextStroke: isKtc ? '0.4px #450A0A' : '0.4px #020617',
+                            display: 'inline-block',
+                            transform: 'scaleY(1.22)',
+                            transformOrigin: 'right center',
+                          }}
+                          className={`text-[18px] font-black tracking-normal leading-[1.35] whitespace-nowrap uppercase text-right justify-self-end ${
+                            isKtc ? 'text-red-950' : 'text-slate-950'
+                          }`}
+                        >
+                          {fullVehicleNo}
+                        </span>
                       </div>
 
-                      {/* Bottom Row: Party Name on Left + 3 Action Buttons on Right */}
-                      <div className="w-full flex items-center justify-between gap-2 min-h-[40px]">
-                        <div className="flex-1 min-w-0 py-0.5 overflow-hidden select-none">
+                      {/* Middle Row: Left = Party Name | Right = Place Name (No FROM prefix, same blue/red color) */}
+                      {(rec.partyName || cleanFromCity) && (
+                        <div className="w-full min-w-0 py-0.5 select-none flex items-baseline justify-between gap-2">
                           {rec.partyName && (
                             <span
                               style={{
                                 fontFamily: "'Calibri', sans-serif",
                                 fontWeight: 900,
                                 WebkitTextStroke: '0.4px currentColor',
+                                display: 'inline-block',
                                 transform: 'scaleY(1.22)',
                                 transformOrigin: 'left center',
                               }}
-                              className={`block max-w-full text-[18px] font-black tracking-wide truncate leading-none uppercase ${
+                              className={`text-[18px] font-black tracking-wide leading-[1.3] uppercase break-words min-w-0 ${
                                 isKtc ? 'text-red-700' : 'text-blue-700'
                               }`}
                             >
                               {rec.partyName}
                             </span>
                           )}
+
+                          {cleanFromCity && (
+                            <span
+                              style={{
+                                fontFamily: "'Calibri', sans-serif",
+                                fontWeight: 900,
+                                WebkitTextStroke: '0.4px currentColor',
+                                display: 'inline-block',
+                                transform: 'scaleY(1.22)',
+                                transformOrigin: 'right center',
+                              }}
+                              className={`text-[18px] font-black tracking-wide leading-[1.3] text-right uppercase break-words ml-auto ${
+                                isKtc ? 'text-red-700' : 'text-blue-700'
+                              }`}
+                            >
+                              {cleanFromCity}
+                            </span>
+                          )}
                         </div>
+                      )}
 
-                        {/* Right Side: 1. Share, 2. Edit, 3. Delete Action Buttons */}
-                        <div className="shrink-0 flex items-center gap-[3px] -mr-1.5">
-                          {/* 1. Share Action Button */}
-                          <button
-                            type="button"
-                            disabled={isCurrentSharing}
-                            onClick={() => setShareModalRecord(rec)}
-                            aria-label="Share Bilty"
-                            title="SHARE"
-                            className="w-11 sm:w-12 h-10 rounded-lg bg-white hover:bg-slate-50 text-green-500 disabled:opacity-60 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
-                          >
-                            {isCurrentSharing ? (
-                              <Loader2 className="w-5 h-5 animate-spin stroke-[2.75]" />
-                            ) : (
-                              <Share2 className="w-5 h-5 stroke-[2.75]" />
-                            )}
-                          </button>
+                      {/* Bottom Row: Left = Share | Center = Edit | Right = Delete */}
+                      <div className="w-full flex items-center justify-between">
+                        {/* 1. Share Action Button (Left) */}
+                        <button
+                          type="button"
+                          disabled={isCurrentSharing}
+                          onClick={() => setShareModalRecord(rec)}
+                          aria-label="Share Bilty"
+                          title="SHARE"
+                          className="-ml-2 w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-green-500 disabled:opacity-60 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                        >
+                          {isCurrentSharing ? (
+                            <Loader2 className="w-5 h-5 animate-spin stroke-[2.75]" />
+                          ) : (
+                            <Share2 className="w-5 h-5 stroke-[2.75]" />
+                          )}
+                        </button>
 
-                          {/* 2. Edit Action Button */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingRecord(rec);
-                              setIsAddModalOpen(true);
-                            }}
-                            aria-label="Edit Bilty"
-                            title="EDIT"
-                            className="w-11 sm:w-12 h-10 rounded-lg bg-white hover:bg-slate-50 text-amber-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
-                          >
-                            <Pencil className="w-5 h-5 stroke-[2.75]" />
-                          </button>
+                        {/* 2. Edit Action Button (Center) */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingRecord(rec);
+                            setIsAddModalOpen(true);
+                          }}
+                          aria-label="Edit Bilty"
+                          title="EDIT"
+                          className="w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-amber-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                        >
+                          <Pencil className="w-5 h-5 stroke-[2.75]" />
+                        </button>
 
-                          {/* 3. Delete Action Button */}
-                          <button
-                            type="button"
-                            onClick={() => setDeletingRecord(rec)}
-                            aria-label="Delete Bilty"
-                            title="DELETE"
-                            className="w-11 sm:w-12 h-10 rounded-lg bg-white hover:bg-slate-50 text-red-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
-                          >
-                            <Trash2 className="w-5 h-5 stroke-[2.75]" />
-                          </button>
-                        </div>
+                        {/* 3. Delete Action Button (Right) */}
+                        <button
+                          type="button"
+                          onClick={() => setDeletingRecord(rec)}
+                          aria-label="Delete Bilty"
+                          title="DELETE"
+                          className="-mr-2 w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-red-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                        >
+                          <Trash2 className="w-5 h-5 stroke-[2.75]" />
+                        </button>
                       </div>
                     </div>
                   );
@@ -898,7 +966,7 @@ export default function App() {
         aria-hidden="true"
       >
         <BiltyPreview
-          bilty={previewRecord}
+          bilty={{ ...previewRecord, fromCity: '' }}
           company={previewCompanyProfile}
           isPrintMode={true}
           isEditable={false}
@@ -1042,12 +1110,13 @@ export default function App() {
         isSharing={Boolean(sharingId)}
         activeCompany={activeCompany}
         onClose={() => setShareModalRecord(null)}
-        onSavePdf={(rec, partyName) => {
-          markRecordAsShared(rec, partyName);
+        onSavePdf={(rec, partyName, fromLocation) => {
+          markRecordAsShared(rec, partyName, fromLocation);
           const updated = {
             ...rec,
             companyId: rec.companyId || activeCompany,
             partyName: partyName.trim().toUpperCase(),
+            fromCity: '',
           };
           setViewingPdfRecord(updated);
           setShareModalRecord(null);

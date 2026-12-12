@@ -8,8 +8,13 @@ interface SharePartyModalProps {
   isSharing: boolean;
   activeCompany?: CompanyId;
   onClose: () => void;
-  onSavePdf: (record: BiltyRecord, partyName: string) => void;
-  onConfirmShare: (record: BiltyRecord, partyName: string, fileName: string) => void;
+  onSavePdf: (record: BiltyRecord, partyName: string, fromLocation: string) => void;
+  onConfirmShare: (
+    record: BiltyRecord,
+    partyName: string,
+    fileName: string,
+    fromLocation: string
+  ) => void;
 }
 
 export function getInDateDay(dateStr?: string): string {
@@ -50,13 +55,17 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
   onConfirmShare,
 }) => {
   const [partyName, setPartyName] = useState('');
+  const [fromLocation, setFromLocation] = useState('');
   const [isFocused, setIsFocused] = useState(false);
+  const [isFromFocused, setIsFromFocused] = useState(false);
 
   useEffect(() => {
     if (record) {
       setPartyName((record.partyName || record.consigneeName || '').toUpperCase());
+      setFromLocation((record.fromCity || '').toUpperCase());
     } else {
       setPartyName('');
+      setFromLocation('');
     }
   }, [record]);
 
@@ -70,11 +79,18 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
     [record]
   );
 
+  const fromFieldUid = useMemo(
+    () => `krl_from_${Math.random().toString(36).slice(2, 10)}`,
+    [record]
+  );
+
   if (!record) return null;
 
   const cleanParty = partyName.trim().toUpperCase();
+  const cleanFrom = fromLocation.trim().toUpperCase().slice(0, 128);
   const lrPart = (record.lrNo || 'LR').trim().toUpperCase();
   const isFloating = isFocused || partyName.length > 0;
+  const isFromFloating = isFromFocused || fromLocation.length > 0;
 
   const isKtc = (record?.companyId || activeCompany) === 'KTC';
   const boxFill = isKtc ? '#FEE2E2' : '#DBEAFE';
@@ -82,12 +98,12 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
   const handleTriggerShare = () => {
     if (!cleanParty || isSharing) return;
     const finalBaseName = `${lrPart} - ${dd} ${cleanParty}`;
-    onConfirmShare(record, cleanParty, finalBaseName);
+    onConfirmShare(record, cleanParty, finalBaseName, cleanFrom);
   };
 
   const handleTriggerSavePdf = () => {
     if (!cleanParty) return;
-    onSavePdf(record, cleanParty);
+    onSavePdf(record, cleanParty, cleanFrom);
   };
 
   return (
@@ -97,11 +113,12 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
       onClick={() => !isSharing && onClose()}
     >
       <div
-        className="bg-white rounded-2xl w-full max-w-md border-2 border-slate-950 shadow-2xl overflow-hidden p-4"
+        className="bg-white rounded-2xl w-full max-w-md border-2 border-slate-950 shadow-2xl overflow-hidden p-4 space-y-3"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Row 1: Two Side-by-Side Inputs (KISKO DI & FROM) */}
         <div className="grid grid-cols-2 gap-3">
-          {/* Top-Left: KISKO DI (Party Name Input Box) */}
+          {/* Left: KISKO DI (Party Name Input Box) */}
           <div className="relative pt-1">
             <fieldset
               style={{ backgroundColor: boxFill }}
@@ -123,7 +140,7 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
                 name={fieldUid}
                 type="search"
                 inputMode="search"
-                enterKeyHint="done"
+                enterKeyHint="next"
                 autoComplete="off"
                 autoCorrect="off"
                 autoCapitalize="characters"
@@ -133,6 +150,7 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
                 data-lpignore="true"
                 autoFocus
                 disabled={isSharing}
+                maxLength={256}
                 value={partyName}
                 onFocus={() => setIsFocused(true)}
                 onBlur={() => setIsFocused(false)}
@@ -176,28 +194,85 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
             </label>
           </div>
 
-          {/* Top-Right: SAVE PDF Button */}
-          <button
-            type="button"
-            disabled={!cleanParty || isSharing}
-            onClick={handleTriggerSavePdf}
-            style={{
-              fontFamily: "'Calibri', sans-serif",
-              fontWeight: 900,
-              WebkitTextStroke: '0.4px currentColor',
-            }}
-            className={`w-full h-16 rounded-[12px] border-[2.5px] border-slate-950 text-slate-950 text-[16px] font-black shadow-xs transition-all uppercase flex items-center justify-center tracking-wide ${
-              cleanParty && !isSharing
-                ? 'bg-[#BBF7D0] hover:bg-[#86EFAC] cursor-pointer'
-                : 'bg-white cursor-not-allowed opacity-60'
-            }`}
-          >
-            <span style={{ display: 'inline-block', transform: 'scaleY(1.25)' }}>
-              SAVE PDF
-            </span>
-          </button>
+          {/* Right: FROM (Home-Only Location Input Box) */}
+          <div className="relative pt-1">
+            <fieldset
+              style={{ backgroundColor: boxFill }}
+              className={`relative w-full h-16 m-0 p-0 border-[2.5px] border-slate-950 rounded-[12px] transition-all ${
+                isFromFocused ? 'ring-2 ring-slate-900/20' : ''
+              }`}
+            >
+              <legend
+                align="center"
+                className={`mx-auto h-0 text-[13px] font-black uppercase tracking-wide select-none overflow-hidden transition-all duration-150 ${
+                  isFromFloating ? 'px-2 max-w-full' : 'px-0 max-w-0'
+                }`}
+              >
+                <span className="opacity-0">FROM</span>
+              </legend>
 
-          {/* Bottom-Left: CANCEL Button */}
+              <input
+                id={fromFieldUid}
+                name={fromFieldUid}
+                type="search"
+                inputMode="search"
+                enterKeyHint="done"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                aria-autocomplete="none"
+                data-form-type="other"
+                data-lpignore="true"
+                disabled={isSharing}
+                maxLength={128}
+                value={fromLocation}
+                onFocus={() => setIsFromFocused(true)}
+                onBlur={() => setIsFromFocused(false)}
+                onChange={(e) => setFromLocation(e.target.value.toUpperCase())}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (cleanParty) handleTriggerSavePdf();
+                  }
+                }}
+                style={{
+                  fontFamily: "'Calibri', sans-serif",
+                  fontWeight: 900,
+                  WebkitTextStroke: '0.4px currentColor',
+                  textAlign: 'center',
+                  transform: 'scaleY(1.22)',
+                  transformOrigin: 'center',
+                }}
+                className="w-full h-full bg-transparent border-none px-3 text-[16px] font-black text-slate-950 uppercase tracking-wide outline-none appearance-none text-center"
+              />
+            </fieldset>
+
+            <label
+              htmlFor={fromFieldUid}
+              style={{
+                fontFamily: "'Calibri', sans-serif",
+                fontWeight: 900,
+                WebkitTextStroke: '0.35px currentColor',
+                transform: isFromFloating
+                  ? 'translate(-50%, -50%) scaleY(1.25)'
+                  : 'translate(-50%, -50%) scaleY(1.22)',
+                transformOrigin: 'center center',
+              }}
+              className={`pointer-events-none absolute left-1/2 font-black uppercase tracking-wide text-center transition-all duration-150 ${
+                isFromFloating
+                  ? 'top-1 text-[12px] leading-none text-slate-950'
+                  : 'top-1/2 text-[15px] leading-none text-slate-900'
+              }`}
+            >
+              FROM
+            </label>
+          </div>
+        </div>
+
+        {/* Row 2: Compact 3-Column Action Row (CANCEL, SAVE PDF, SHARE PDF) */}
+        <div className="grid grid-cols-3 gap-2.5">
+          {/* 1. CANCEL Button */}
           <button
             type="button"
             disabled={isSharing}
@@ -207,7 +282,7 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
               fontWeight: 900,
               WebkitTextStroke: '0.4px currentColor',
             }}
-            className={`w-full h-16 rounded-[12px] border-[2.5px] border-slate-950 disabled:opacity-50 text-slate-950 text-[16px] font-black shadow-xs transition-all cursor-pointer uppercase flex items-center justify-center tracking-wide ${
+            className={`w-full h-14 sm:h-16 rounded-[12px] border-[2.5px] border-slate-950 disabled:opacity-50 text-slate-950 text-[14px] sm:text-[15px] font-black shadow-xs transition-all cursor-pointer uppercase flex items-center justify-center tracking-wide whitespace-nowrap ${
               isKtc
                 ? 'bg-[#FEE2E2] hover:bg-[#FECACA]'
                 : 'bg-[#DBEAFE] hover:bg-[#BFDBFE]'
@@ -218,7 +293,28 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
             </span>
           </button>
 
-          {/* Bottom-Right: SHARE PDF Button */}
+          {/* 2. SAVE PDF Button */}
+          <button
+            type="button"
+            disabled={!cleanParty || isSharing}
+            onClick={handleTriggerSavePdf}
+            style={{
+              fontFamily: "'Calibri', sans-serif",
+              fontWeight: 900,
+              WebkitTextStroke: '0.4px currentColor',
+            }}
+            className={`w-full h-14 sm:h-16 rounded-[12px] border-[2.5px] border-slate-950 text-slate-950 text-[14px] sm:text-[15px] font-black shadow-xs transition-all uppercase flex items-center justify-center tracking-wide whitespace-nowrap ${
+              cleanParty && !isSharing
+                ? 'bg-[#BBF7D0] hover:bg-[#86EFAC] cursor-pointer'
+                : 'bg-white cursor-not-allowed opacity-60'
+            }`}
+          >
+            <span style={{ display: 'inline-block', transform: 'scaleY(1.25)' }}>
+              SAVE PDF
+            </span>
+          </button>
+
+          {/* 3. SHARE PDF Button */}
           <button
             type="button"
             disabled={!cleanParty || isSharing}
@@ -228,7 +324,7 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
               fontWeight: 900,
               WebkitTextStroke: '0.4px currentColor',
             }}
-            className={`w-full h-16 rounded-[12px] border-[2.5px] border-slate-950 text-slate-950 text-[16px] font-black shadow-xs transition-all uppercase flex items-center justify-center gap-2 tracking-wide ${
+            className={`w-full h-14 sm:h-16 rounded-[12px] border-[2.5px] border-slate-950 text-slate-950 text-[14px] sm:text-[15px] font-black shadow-xs transition-all uppercase flex items-center justify-center gap-1.5 tracking-wide whitespace-nowrap ${
               cleanParty && !isSharing
                 ? 'bg-[#BBF7D0] hover:bg-[#86EFAC] cursor-pointer'
                 : 'bg-white cursor-not-allowed opacity-60'
@@ -236,14 +332,14 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
           >
             {isSharing ? (
               <>
-                <Loader2 className="w-5 h-5 animate-spin stroke-[2.75]" />
+                <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin stroke-[2.75]" />
                 <span style={{ display: 'inline-block', transform: 'scaleY(1.25)' }}>
                   PDF...
                 </span>
               </>
             ) : (
               <>
-                <Share2 className="w-5 h-5 stroke-[2.75]" />
+                <Share2 className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.75]" />
                 <span style={{ display: 'inline-block', transform: 'scaleY(1.25)' }}>
                   PDF
                 </span>
@@ -255,3 +351,4 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
     </div>
   );
 };
+
