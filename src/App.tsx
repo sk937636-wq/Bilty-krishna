@@ -770,11 +770,27 @@ export default function App() {
                       key={rec.id}
                       className={`rounded-xl border-[2px] bg-white ${
                         isKtc ? 'border-red-900' : 'border-blue-900'
-                      } p-[3px] shadow-2xs flex items-center justify-between gap-[3px]`}
+                      } px-3 pt-2.5 pb-1 shadow-2xs flex flex-col gap-0.5`}
                     >
-                      {/* Left Side: Inner Entry Box (h-16, flex-1, 2-line: LR - DD-MMM-YYYY   XXXX on top & Party Name below) */}
-                      <div className="flex-1 h-16 rounded-lg bg-white px-2.5 sm:px-3 flex flex-col justify-center gap-1.5 min-w-0 overflow-hidden select-none">
-                        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                      {/* Top Row: Full Width LR - DD-MMM-YYYY   XXXX (18px bold, never obstructed by buttons) */}
+                      <div className="w-full flex items-center gap-3 min-w-0 py-0.5 overflow-hidden select-none">
+                        <span
+                          style={{
+                            fontFamily: "'Calibri', sans-serif",
+                            fontWeight: 900,
+                            WebkitTextStroke: isKtc ? '0.4px #450A0A' : '0.4px #020617',
+                            display: 'inline-block',
+                            transform: 'scaleY(1.22)',
+                            transformOrigin: 'left center',
+                          }}
+                          className={`text-[18px] font-black tracking-wide truncate leading-none ${
+                            isKtc ? 'text-red-950' : 'text-slate-950'
+                          }`}
+                        >
+                          {displayLrNo}
+                        </span>
+
+                        {vehicleLast4 && (
                           <span
                             style={{
                               fontFamily: "'Calibri', sans-serif",
@@ -784,93 +800,79 @@ export default function App() {
                               transform: 'scaleY(1.22)',
                               transformOrigin: 'left center',
                             }}
-                            className={`text-[13.5px] min-[390px]:text-[15px] sm:text-[18px] font-black tracking-normal sm:tracking-wide truncate leading-none ${
+                            className={`text-[18px] font-black tracking-wide shrink-0 whitespace-nowrap leading-none ${
                               isKtc ? 'text-red-950' : 'text-slate-950'
                             }`}
                           >
-                            {displayLrNo}
-                          </span>
-
-                          {vehicleLast4 && (
-                            <span
-                              style={{
-                                fontFamily: "'Calibri', sans-serif",
-                                fontWeight: 900,
-                                WebkitTextStroke: isKtc ? '0.4px #450A0A' : '0.4px #020617',
-                                display: 'inline-block',
-                                transform: 'scaleY(1.22)',
-                                transformOrigin: 'left center',
-                              }}
-                              className={`text-[13.5px] min-[390px]:text-[15px] sm:text-[18px] font-black tracking-normal sm:tracking-wide shrink-0 whitespace-nowrap leading-none ${
-                                isKtc ? 'text-red-950' : 'text-slate-950'
-                              }`}
-                            >
-                              {vehicleLast4}
-                            </span>
-                          )}
-                        </div>
-
-                        {rec.partyName && (
-                          <span
-                            style={{
-                              fontFamily: "'Calibri', sans-serif",
-                              fontWeight: 900,
-                              WebkitTextStroke: '0.4px currentColor',
-                              display: 'inline-block',
-                              transform: 'scaleY(1.22)',
-                              transformOrigin: 'left center',
-                            }}
-                            className={`text-[18px] font-black tracking-wide truncate leading-none uppercase ${
-                              isKtc ? 'text-red-700' : 'text-blue-700'
-                            }`}
-                          >
-                            {rec.partyName}
+                            {vehicleLast4}
                           </span>
                         )}
                       </div>
 
-                      {/* Right Side: 1. Share, 2. Edit, 3. Delete Action Buttons (Clean Borderless, Light Colored Icons) */}
-                      <div className="shrink-0 flex items-center gap-[3px]">
-                        {/* 1. Share Action Button */}
-                        <button
-                          type="button"
-                          disabled={isCurrentSharing}
-                          onClick={() => setShareModalRecord(rec)}
-                          aria-label="Share Bilty"
-                          title="SHARE"
-                          className="w-11 sm:w-14 h-16 rounded-lg bg-white hover:bg-slate-50 text-green-500 disabled:opacity-60 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
-                        >
-                          {isCurrentSharing ? (
-                            <Loader2 className="w-5 h-5 animate-spin stroke-[2.75]" />
-                          ) : (
-                            <Share2 className="w-5 h-5 stroke-[2.75]" />
+                      {/* Bottom Row: Party Name on Left + 3 Action Buttons on Right */}
+                      <div className="w-full flex items-center justify-between gap-2 min-h-[40px]">
+                        <div className="flex-1 min-w-0 py-0.5 overflow-hidden select-none">
+                          {rec.partyName && (
+                            <span
+                              style={{
+                                fontFamily: "'Calibri', sans-serif",
+                                fontWeight: 900,
+                                WebkitTextStroke: '0.4px currentColor',
+                                transform: 'scaleY(1.22)',
+                                transformOrigin: 'left center',
+                              }}
+                              className={`block max-w-full text-[18px] font-black tracking-wide truncate leading-none uppercase ${
+                                isKtc ? 'text-red-700' : 'text-blue-700'
+                              }`}
+                            >
+                              {rec.partyName}
+                            </span>
                           )}
-                        </button>
+                        </div>
 
-                        {/* 2. Edit Action Button */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingRecord(rec);
-                            setIsAddModalOpen(true);
-                          }}
-                          aria-label="Edit Bilty"
-                          title="EDIT"
-                          className="w-11 sm:w-14 h-16 rounded-lg bg-white hover:bg-slate-50 text-amber-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
-                        >
-                          <Pencil className="w-5 h-5 stroke-[2.75]" />
-                        </button>
+                        {/* Right Side: 1. Share, 2. Edit, 3. Delete Action Buttons */}
+                        <div className="shrink-0 flex items-center gap-[3px] -mr-1.5">
+                          {/* 1. Share Action Button */}
+                          <button
+                            type="button"
+                            disabled={isCurrentSharing}
+                            onClick={() => setShareModalRecord(rec)}
+                            aria-label="Share Bilty"
+                            title="SHARE"
+                            className="w-11 sm:w-12 h-10 rounded-lg bg-white hover:bg-slate-50 text-green-500 disabled:opacity-60 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                          >
+                            {isCurrentSharing ? (
+                              <Loader2 className="w-5 h-5 animate-spin stroke-[2.75]" />
+                            ) : (
+                              <Share2 className="w-5 h-5 stroke-[2.75]" />
+                            )}
+                          </button>
 
-                        {/* 3. Delete Action Button */}
-                        <button
-                          type="button"
-                          onClick={() => setDeletingRecord(rec)}
-                          aria-label="Delete Bilty"
-                          title="DELETE"
-                          className="w-11 sm:w-14 h-16 rounded-lg bg-white hover:bg-slate-50 text-red-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
-                        >
-                          <Trash2 className="w-5 h-5 stroke-[2.75]" />
-                        </button>
+                          {/* 2. Edit Action Button */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingRecord(rec);
+                              setIsAddModalOpen(true);
+                            }}
+                            aria-label="Edit Bilty"
+                            title="EDIT"
+                            className="w-11 sm:w-12 h-10 rounded-lg bg-white hover:bg-slate-50 text-amber-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                          >
+                            <Pencil className="w-5 h-5 stroke-[2.75]" />
+                          </button>
+
+                          {/* 3. Delete Action Button */}
+                          <button
+                            type="button"
+                            onClick={() => setDeletingRecord(rec)}
+                            aria-label="Delete Bilty"
+                            title="DELETE"
+                            className="w-11 sm:w-12 h-10 rounded-lg bg-white hover:bg-slate-50 text-red-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                          >
+                            <Trash2 className="w-5 h-5 stroke-[2.75]" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
