@@ -902,21 +902,30 @@ export default function App() {
                           )}
                         </button>
 
-                        <span
-                          style={{
-                            fontFamily: "'Calibri', sans-serif",
-                            fontWeight: 900,
-                            WebkitTextStroke: '0.4px currentColor',
-                            display: 'block',
-                            transform: 'scaleY(1.22)',
-                            transformOrigin: 'right center',
-                          }}
-                          className={`min-w-0 text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-right select-none ${
-                            isKtc ? 'text-red-700' : 'text-blue-700'
-                          }`}
-                        >
-                          {cleanToCity}
-                        </span>
+                        {cleanToCity ? (
+                          <span
+                            style={{
+                              fontFamily: "'Calibri', sans-serif",
+                              fontWeight: 900,
+                              WebkitTextStroke: '0.4px currentColor',
+                              display: 'block',
+                              transform: 'scaleY(1.22)',
+                              transformOrigin: 'right center',
+                            }}
+                            className={`min-w-0 text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-right select-none ${
+                              isKtc ? 'text-red-700' : 'text-blue-700'
+                            }`}
+                          >
+                            {cleanToCity}
+                          </span>
+                        ) : (
+                          <div
+                            aria-label="TO pending"
+                            className={`w-full h-7 rounded-lg select-none ${
+                              isKtc ? 'bg-green-500' : 'bg-red-300'
+                            }`}
+                          />
+                        )}
                       </div>
 
                       {/* Third Row: Left = Delete Button | Center = Party Name | Right = Edit Button */}
@@ -927,9 +936,9 @@ export default function App() {
                           onClick={() => setDeletingRecord(rec)}
                           aria-label="Delete Bilty"
                           title="DELETE"
-                          className="-ml-2 justify-self-start w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-red-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                          className="-ml-2 justify-self-start w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-red-600 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
                         >
-                          <Trash2 className="w-5 h-5 stroke-[2.75]" />
+                          <Trash2 className="w-[22px] h-[22px]" strokeWidth={3.25} />
                         </button>
 
                         {/* Party Name (Center) */}
@@ -956,9 +965,9 @@ export default function App() {
                           }}
                           aria-label="Edit Bilty"
                           title="EDIT"
-                          className="-mr-2 justify-self-end w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-amber-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                          className="-mr-2 justify-self-end w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-amber-600 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
                         >
-                          <Pencil className="w-5 h-5 stroke-[2.75]" />
+                          <Pencil className="w-[22px] h-[22px]" strokeWidth={3.25} />
                         </button>
                       </div>
                     </div>
