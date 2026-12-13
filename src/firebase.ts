@@ -260,7 +260,21 @@ export function markBiltyIdDeletedLocally(biltyId: string): void {
     const set = getLocallyDeletedBiltyIds();
     set.add(biltyId);
     set.add(safeId);
-    const list = Array.from(set).slice(-500);
+    const list = Array.from(set).slice(-2500);
+    localStorage.setItem(DELETED_IDS_STORAGE_KEY, JSON.stringify(list));
+  } catch (_) {}
+}
+
+export function markBiltyIdsDeletedLocally(biltyIds: string[]): void {
+  try {
+    const set = getLocallyDeletedBiltyIds();
+    for (const biltyId of biltyIds) {
+      if (!biltyId) continue;
+      const safeId = biltyId.replace(/[^a-zA-Z0-9_\-]/g, '_');
+      set.add(biltyId);
+      set.add(safeId);
+    }
+    const list = Array.from(set).slice(-2500);
     localStorage.setItem(DELETED_IDS_STORAGE_KEY, JSON.stringify(list));
   } catch (_) {}
 }
@@ -332,6 +346,38 @@ export async function deleteBiltyFromCloud(biltyId: string, companyId?: string):
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+// Delete multiple bilties in chunked atomic Firestore batches (safe under 500-op Firestore batch limit)
+export async function deleteBiltiesInBatchFromCloud(
+  targets: Array<{ id: string; companyId?: string }>
+): Promise<void> {
+  if (!targets || targets.length === 0) return;
+
+  markBiltyIdsDeletedLocally(targets.map((t) => t.id));
+
+  // Chunk at 80 records per batch (max 240–480 ops per batch, well under Firestore's 500-op limit)
+  const CHUNK_SIZE = 80;
+  for (let i = 0; i < targets.length; i += CHUNK_SIZE) {
+    const chunk = targets.slice(i, i + CHUNK_SIZE);
+    try {
+      const batch = writeBatch(db);
+      for (const item of chunk) {
+        const safeId = item.id.replace(/[^a-zA-Z0-9_\-]/g, '_');
+        const colName = getBiltyCollection(item.companyId);
+        const oppositeCol = colName === 'ktc' ? 'krl' : 'ktc';
+        const candidateIds = Array.from(new Set([safeId, item.id].filter(Boolean)));
+        for (const id of candidateIds) {
+          batch.delete(doc(db, colName, id));
+          batch.delete(doc(db, oppositeCol, id));
+          batch.delete(doc(db, 'bilties', id));
+        }
+      }
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, 'batch-delete');
+    }
   }
 }
 

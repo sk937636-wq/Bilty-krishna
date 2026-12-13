@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Plus,
   Share2,
-  Loader2,
   LogOut,
   Search,
   MoreVertical,
@@ -12,9 +11,8 @@ import {
 import { AddBiltyModal } from './components/AddBiltyModal';
 import { BiltyPreview } from './components/BiltyPreview';
 import { FastScrollerLeft } from './components/FastScrollerLeft';
-import { InAppBiltyPdfModal } from './components/InAppBiltyPdfModal';
 import { LoginPage } from './components/LoginPage';
-import { SharePartyModal, getInDateDay } from './components/SharePartyModal';
+import { getInDateDay } from './components/SharePartyModal';
 import { BiltyRecord, CompanyId } from './types';
 import { DEFAULT_COMPANY_PROFILE, KTC_COMPANY_PROFILE } from './utils/storage';
 import { generateBiltyPdfFile } from './utils/pdfExport';
@@ -116,7 +114,6 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [sharingId, setSharingId] = useState<string | null>(null);
-  const [shareModalRecord, setShareModalRecord] = useState<BiltyRecord | null>(null);
   const [activeBiltyForPdf, setActiveBiltyForPdf] = useState<BiltyRecord | null>(null);
   const [readyPdfShare, setReadyPdfShare] = useState<{
     record: BiltyRecord;
@@ -125,7 +122,6 @@ export default function App() {
     toLocation: string;
     file: File;
   } | null>(null);
-  const [viewingPdfRecord, setViewingPdfRecord] = useState<BiltyRecord | null>(null);
   const menuContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -229,19 +225,6 @@ export default function App() {
     if (numericLrs.length === 0) return defaultStart;
     return String(Math.max(...numericLrs) + 1);
   }, [companyRecords, activeCompany]);
-
-  const recentParties = useMemo(() => {
-    const seen = new Set<string>();
-    const list: string[] = [];
-    for (const r of companyRecords) {
-      const p = (r.partyName || r.consigneeName || '').trim().toUpperCase();
-      if (p && !seen.has(p)) {
-        seen.add(p);
-        list.push(p);
-      }
-    }
-    return list;
-  }, [companyRecords]);
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toUpperCase();
@@ -401,35 +384,62 @@ export default function App() {
     }
   };
 
-  // Generate PDF with "LR NO - DD PARTY NAME.pdf" filename and share on WhatsApp
-  const handleShareBiltyPdf = async (
-    record: BiltyRecord,
-    partyName: string,
-    pdfFileName: string,
-    fromLocation: string,
-    toLocation: string
+  // Save (create or edit) bilty AND immediately generate & share PDF from the unified Add/Edit dialog
+  const handleSaveAndShareBiltyPdf = async (
+    savedRecord: BiltyRecord,
+    pdfFileName: string
   ) => {
     if (sharingId) return;
-    setSharingId(record.id);
-    // Keep FROM and TO blank on the generated PDF document (Home-page-only fields)
-    setActiveBiltyForPdf({ ...record, fromCity: '', toCity: '' });
 
-    const cleanParty = partyName.trim().toUpperCase();
-    const cleanFrom = fromLocation.trim().toUpperCase().slice(0, 128);
-    const cleanTo = toLocation.trim().toUpperCase().slice(0, 128);
+    const now = Date.now();
+    const cleanParty = String(savedRecord.partyName || '').trim().toUpperCase().slice(0, 256);
+    const cleanFrom = String(savedRecord.fromCity || '').trim().toUpperCase().slice(0, 128);
+    const cleanTo = String(savedRecord.toCity || '').trim().toUpperCase().slice(0, 128);
+
+    const recordForHome: BiltyRecord = {
+      ...savedRecord,
+      companyId: savedRecord.companyId || activeCompany,
+      partyName: cleanParty,
+      fromCity: cleanFrom,
+      toCity: cleanTo,
+      isShared: true,
+      sharedAt: now,
+      updatedAt: now,
+    };
+
+    setSharingId(recordForHome.id);
+    // Keep FROM and TO blank on the generated PDF document (Home-page-only fields)
+    setActiveBiltyForPdf({ ...recordForHome, fromCity: '', toCity: '' });
+
+    // Upsert record immediately in Home list + localStorage
+    setRecords((prev) => {
+      const next = prev.some((r) => r.id === recordForHome.id)
+        ? prev.map((r) => (r.id === recordForHome.id ? recordForHome : r))
+        : [recordForHome, ...prev];
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch (e) {
+        console.error(e);
+      }
+      return next;
+    });
+
+    // Persist to Cloud Firestore
+    saveBiltyToCloud(recordForHome).catch((e) => {
+      console.error('Failed to save bilty to cloud:', e);
+    });
+
     const cleanBaseName = pdfFileName.replace(/\.pdf$/i, '').trim();
     const explicitFileName = `${cleanBaseName}.pdf`;
 
-    // Save shared party name, FROM & TO locations immediately so they appear on the Home card
-    markRecordAsShared(record, cleanParty, cleanFrom, cleanTo);
-
-    // Wait for React to render the selected Bilty in the offscreen BiltyPreview
+    // Wait for React to render the Bilty in the offscreen BiltyPreview
     await new Promise((r) => setTimeout(r, 120));
 
     const generatedFile = await generateBiltyPdfFile('bilty-export-clean-document', explicitFileName);
 
     setSharingId(null);
-    setShareModalRecord(null);
+    setIsAddModalOpen(false);
+    setEditingRecord(null);
 
     if (!generatedFile) {
       return;
@@ -471,7 +481,7 @@ export default function App() {
         }
         // If browser blocked async share after download due to gesture timeout, show 1-tap instant share modal
         setReadyPdfShare({
-          record,
+          record: recordForHome,
           partyName: cleanParty,
           fromLocation: cleanFrom,
           toLocation: cleanTo,
@@ -483,11 +493,11 @@ export default function App() {
 
     // Fallback for browsers that don't support native file sharing: open WhatsApp after download
     const activeCompName =
-      (record.companyId || activeCompany) === 'KTC'
+      (recordForHome.companyId || activeCompany) === 'KTC'
         ? 'KRISHNA TRANSPORT COMPANY'
         : 'KRISHNA ROADLINES';
     const waText = encodeURIComponent(
-      `*${activeCompName}*\n*LR NO:* ${record.lrNo}\n*PARTY:* ${cleanParty}\n*VEHICLE NO:* ${record.vehicleNo} (${record.vehicleSize})\n*IN-DATE:* ${formatDateDdMmYyyy(record.inDate)}`
+      `*${activeCompName}*\n*LR NO:* ${recordForHome.lrNo}\n*PARTY:* ${cleanParty}\n*VEHICLE NO:* ${recordForHome.vehicleNo} (${recordForHome.vehicleSize})\n*IN-DATE:* ${formatDateDdMmYyyy(recordForHome.inDate)}`
     );
     window.location.href = `https://api.whatsapp.com/send?text=${waText}`;
   };
@@ -807,7 +817,6 @@ export default function App() {
             ) : (
               <div className="space-y-2">
                 {filteredRecords.map((rec) => {
-                  const isCurrentSharing = sharingId === rec.id;
                   const formattedFullDate = formatDateDdMmmYyyy(rec.inDate || rec.date);
                   const fullVehicleNo = String(rec.vehicleNo || '').trim().toUpperCase();
                   const cleanFromCity = String(rec.fromCity || '').trim().toUpperCase();
@@ -868,8 +877,8 @@ export default function App() {
                         </span>
                       </div>
 
-                      {/* Second Row: Left = FROM | Center = Share Button | Right = TO */}
-                      <div className="w-full min-w-0 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                      {/* Second Row: Left = FROM | Right = TO */}
+                      <div className="w-full min-w-0 grid grid-cols-[1fr_2.5rem_1fr] items-center gap-2 min-h-[28px] py-0.5">
                         <span
                           style={{
                             fontFamily: "'Calibri', sans-serif",
@@ -886,21 +895,7 @@ export default function App() {
                           {cleanFromCity}
                         </span>
 
-                        {/* Share Action Button (Center) */}
-                        <button
-                          type="button"
-                          disabled={isCurrentSharing}
-                          onClick={() => setShareModalRecord(rec)}
-                          aria-label="Share Bilty"
-                          title="SHARE"
-                          className="justify-self-center w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-green-500 disabled:opacity-60 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
-                        >
-                          {isCurrentSharing ? (
-                            <Loader2 className="w-5 h-5 animate-spin stroke-[2.75]" />
-                          ) : (
-                            <Share2 className="w-5 h-5 stroke-[2.75]" />
-                          )}
-                        </button>
+                        <div aria-hidden="true" />
 
                         {cleanToCity ? (
                           <span
@@ -1117,7 +1112,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Add / Edit Bilty Dialog Box (Only In Date, LR Number, Vehicle Number, Vehicle Size) */}
+      {/* Unified Add / Edit Bilty & Share PDF Dialog Box */}
       <AddBiltyModal
         isOpen={isAddModalOpen}
         onClose={() => {
@@ -1128,36 +1123,9 @@ export default function App() {
         editingRecord={editingRecord}
         existingRecords={companyRecords}
         activeCompany={activeCompany}
-        onSave={handleSaveBilty}
-      />
-
-      {/* Party Name Dialog Box when sharing PDF (File Name: LR NO - DD - PARTY NAME.pdf) */}
-      <SharePartyModal
-        record={shareModalRecord}
-        recentParties={recentParties}
         isSharing={Boolean(sharingId)}
-        activeCompany={activeCompany}
-        onClose={() => setShareModalRecord(null)}
-        onSavePdf={(rec, partyName, fromLocation, toLocation) => {
-          markRecordAsShared(rec, partyName, fromLocation, toLocation);
-          const updated = {
-            ...rec,
-            companyId: rec.companyId || activeCompany,
-            partyName: partyName.trim().toUpperCase(),
-            fromCity: '',
-            toCity: '',
-          };
-          setViewingPdfRecord(updated);
-          setShareModalRecord(null);
-        }}
-        onConfirmShare={handleShareBiltyPdf}
-      />
-
-      {/* In-App Full Bilty PDF Viewer Modal (Triggered on SAVE PDF click) */}
-      <InAppBiltyPdfModal
-        record={viewingPdfRecord}
-        activeCompany={activeCompany}
-        onClose={() => setViewingPdfRecord(null)}
+        onSave={handleSaveBilty}
+        onSaveAndSharePdf={handleSaveAndShareBiltyPdf}
       />
     </div>
   );
