@@ -122,6 +122,7 @@ export default function App() {
     record: BiltyRecord;
     partyName: string;
     fromLocation: string;
+    toLocation: string;
     file: File;
   } | null>(null);
   const [viewingPdfRecord, setViewingPdfRecord] = useState<BiltyRecord | null>(null);
@@ -287,13 +288,18 @@ export default function App() {
   const markRecordAsShared = async (
     recordOrId: BiltyRecord | string,
     partyName?: string,
-    fromLocation?: string
+    fromLocation?: string,
+    toLocation?: string
   ) => {
     const targetId = typeof recordOrId === 'string' ? recordOrId : recordOrId.id;
     const cleanParty = partyName ? partyName.trim().toUpperCase() : undefined;
     const hasFromUpdate = fromLocation !== undefined;
     const cleanFrom = hasFromUpdate
       ? fromLocation.trim().toUpperCase().slice(0, 128)
+      : undefined;
+    const hasToUpdate = toLocation !== undefined;
+    const cleanTo = hasToUpdate
+      ? toLocation.trim().toUpperCase().slice(0, 128)
       : undefined;
     const now = Date.now();
 
@@ -308,6 +314,7 @@ export default function App() {
           companyId: baseRecord.companyId || activeCompany,
           partyName: cleanParty || baseRecord.partyName,
           fromCity: hasFromUpdate ? cleanFrom || '' : baseRecord.fromCity,
+          toCity: hasToUpdate ? cleanTo || '' : baseRecord.toCity,
           isShared: true,
           sharedAt: now,
           updatedAt: now,
@@ -322,6 +329,7 @@ export default function App() {
             companyId: item.companyId || activeCompany,
             partyName: cleanParty || item.partyName,
             fromCity: hasFromUpdate ? cleanFrom || '' : item.fromCity,
+            toCity: hasToUpdate ? cleanTo || '' : item.toCity,
             isShared: true,
             sharedAt: now,
             updatedAt: now,
@@ -398,20 +406,22 @@ export default function App() {
     record: BiltyRecord,
     partyName: string,
     pdfFileName: string,
-    fromLocation: string
+    fromLocation: string,
+    toLocation: string
   ) => {
     if (sharingId) return;
     setSharingId(record.id);
-    // Keep FROM blank on the generated PDF document (Home-page-only field)
-    setActiveBiltyForPdf({ ...record, fromCity: '' });
+    // Keep FROM and TO blank on the generated PDF document (Home-page-only fields)
+    setActiveBiltyForPdf({ ...record, fromCity: '', toCity: '' });
 
     const cleanParty = partyName.trim().toUpperCase();
     const cleanFrom = fromLocation.trim().toUpperCase().slice(0, 128);
+    const cleanTo = toLocation.trim().toUpperCase().slice(0, 128);
     const cleanBaseName = pdfFileName.replace(/\.pdf$/i, '').trim();
     const explicitFileName = `${cleanBaseName}.pdf`;
 
-    // Save shared party name & FROM location immediately so they appear on the Home card
-    markRecordAsShared(record, cleanParty, cleanFrom);
+    // Save shared party name, FROM & TO locations immediately so they appear on the Home card
+    markRecordAsShared(record, cleanParty, cleanFrom, cleanTo);
 
     // Wait for React to render the selected Bilty in the offscreen BiltyPreview
     await new Promise((r) => setTimeout(r, 120));
@@ -464,6 +474,7 @@ export default function App() {
           record,
           partyName: cleanParty,
           fromLocation: cleanFrom,
+          toLocation: cleanTo,
           file: pdfFile,
         });
         return;
@@ -484,13 +495,13 @@ export default function App() {
   // Instant synchronous share when user taps the ready PDF button
   const handleInstantShareReadyPdf = async () => {
     if (!readyPdfShare) return;
-    const { record, partyName, fromLocation, file } = readyPdfShare;
+    const { record, partyName, fromLocation, toLocation, file } = readyPdfShare;
     try {
       if (navigator.share) {
         await navigator.share({
           files: [file],
         });
-        markRecordAsShared(record.id, partyName, fromLocation);
+        markRecordAsShared(record.id, partyName, fromLocation, toLocation);
       }
     } catch (err: any) {
       if (err?.name !== 'AbortError') {
@@ -503,7 +514,7 @@ export default function App() {
         link.click();
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(url), 5000);
-        markRecordAsShared(record.id, partyName, fromLocation);
+        markRecordAsShared(record.id, partyName, fromLocation, toLocation);
       }
     } finally {
       setReadyPdfShare(null);
@@ -800,6 +811,7 @@ export default function App() {
                   const formattedFullDate = formatDateDdMmmYyyy(rec.inDate || rec.date);
                   const fullVehicleNo = String(rec.vehicleNo || '').trim().toUpperCase();
                   const cleanFromCity = String(rec.fromCity || '').trim().toUpperCase();
+                  const cleanToCity = String(rec.toCity || '').trim().toUpperCase();
                   return (
                     <div
                       key={rec.id}
@@ -858,68 +870,32 @@ export default function App() {
                         </span>
                       </div>
 
-                      {/* Middle Row: Left = Party Name | Right = Place Name (No FROM prefix, same blue/red color) */}
-                      {(rec.partyName || cleanFromCity) && (
-                        <div className="w-full min-w-0 py-0.5 select-none flex items-baseline justify-between gap-2">
-                          {rec.partyName && (
-                            <span
-                              style={{
-                                fontFamily: "'Calibri', sans-serif",
-                                fontWeight: 900,
-                                WebkitTextStroke: '0.4px currentColor',
-                                display: 'inline-block',
-                                transform: 'scaleY(1.22)',
-                                transformOrigin: 'left center',
-                              }}
-                              className={`text-[18px] font-black tracking-wide leading-[1.3] uppercase break-words min-w-0 ${
-                                isKtc ? 'text-red-700' : 'text-blue-700'
-                              }`}
-                            >
-                              {rec.partyName}
-                            </span>
-                          )}
-
-                          {cleanFromCity && (
-                            <span
-                              style={{
-                                fontFamily: "'Calibri', sans-serif",
-                                fontWeight: 900,
-                                WebkitTextStroke: '0.4px currentColor',
-                                display: 'inline-block',
-                                transform: 'scaleY(1.22)',
-                                transformOrigin: 'right center',
-                              }}
-                              className={`text-[18px] font-black tracking-wide leading-[1.3] text-right uppercase break-words ml-auto ${
-                                isKtc ? 'text-red-700' : 'text-blue-700'
-                              }`}
-                            >
-                              {cleanFromCity}
-                            </span>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Bottom Row: Left = Delete | Center = Share | Right = Edit */}
-                      <div className="w-full flex items-center justify-between">
-                        {/* 1. Delete Action Button (Left) */}
-                        <button
-                          type="button"
-                          onClick={() => setDeletingRecord(rec)}
-                          aria-label="Delete Bilty"
-                          title="DELETE"
-                          className="-ml-2 w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-red-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                      {/* Second Row: Left = FROM | Center = Share Button | Right = TO */}
+                      <div className="w-full min-w-0 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                        <span
+                          style={{
+                            fontFamily: "'Calibri', sans-serif",
+                            fontWeight: 900,
+                            WebkitTextStroke: '0.4px currentColor',
+                            display: 'block',
+                            transform: 'scaleY(1.22)',
+                            transformOrigin: 'left center',
+                          }}
+                          className={`min-w-0 text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-left select-none ${
+                            isKtc ? 'text-red-700' : 'text-blue-700'
+                          }`}
                         >
-                          <Trash2 className="w-5 h-5 stroke-[2.75]" />
-                        </button>
+                          {cleanFromCity}
+                        </span>
 
-                        {/* 2. Share Action Button (Center) */}
+                        {/* Share Action Button (Center) */}
                         <button
                           type="button"
                           disabled={isCurrentSharing}
                           onClick={() => setShareModalRecord(rec)}
                           aria-label="Share Bilty"
                           title="SHARE"
-                          className="w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-green-500 disabled:opacity-60 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                          className="justify-self-center w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-green-500 disabled:opacity-60 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
                         >
                           {isCurrentSharing ? (
                             <Loader2 className="w-5 h-5 animate-spin stroke-[2.75]" />
@@ -928,7 +904,54 @@ export default function App() {
                           )}
                         </button>
 
-                        {/* 3. Edit Action Button (Right) */}
+                        <span
+                          style={{
+                            fontFamily: "'Calibri', sans-serif",
+                            fontWeight: 900,
+                            WebkitTextStroke: '0.4px currentColor',
+                            display: 'block',
+                            transform: 'scaleY(1.22)',
+                            transformOrigin: 'right center',
+                          }}
+                          className={`min-w-0 text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-right select-none ${
+                            isKtc ? 'text-red-700' : 'text-blue-700'
+                          }`}
+                        >
+                          {cleanToCity}
+                        </span>
+                      </div>
+
+                      {/* Third Row: Left = Delete Button | Center = Party Name | Right = Edit Button */}
+                      <div className="w-full min-w-0 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+                        {/* Delete Action Button (Left) */}
+                        <button
+                          type="button"
+                          onClick={() => setDeletingRecord(rec)}
+                          aria-label="Delete Bilty"
+                          title="DELETE"
+                          className="-ml-2 justify-self-start w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-red-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                        >
+                          <Trash2 className="w-5 h-5 stroke-[2.75]" />
+                        </button>
+
+                        {/* Party Name (Center) */}
+                        <span
+                          style={{
+                            fontFamily: "'Calibri', sans-serif",
+                            fontWeight: 900,
+                            WebkitTextStroke: '0.4px currentColor',
+                            display: 'block',
+                            transform: 'scaleY(1.22)',
+                            transformOrigin: 'center center',
+                          }}
+                          className={`min-w-0 max-w-full text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-center select-none ${
+                            isKtc ? 'text-red-700' : 'text-blue-700'
+                          }`}
+                        >
+                          {rec.partyName || ''}
+                        </span>
+
+                        {/* Edit Action Button (Right) */}
                         <button
                           type="button"
                           onClick={() => {
@@ -937,7 +960,7 @@ export default function App() {
                           }}
                           aria-label="Edit Bilty"
                           title="EDIT"
-                          className="-mr-2 w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-amber-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                          className="-mr-2 justify-self-end w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-amber-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
                         >
                           <Pencil className="w-5 h-5 stroke-[2.75]" />
                         </button>
@@ -966,7 +989,7 @@ export default function App() {
         aria-hidden="true"
       >
         <BiltyPreview
-          bilty={{ ...previewRecord, fromCity: '' }}
+          bilty={{ ...previewRecord, fromCity: '', toCity: '' }}
           company={previewCompanyProfile}
           isPrintMode={true}
           isEditable={false}
@@ -1110,13 +1133,14 @@ export default function App() {
         isSharing={Boolean(sharingId)}
         activeCompany={activeCompany}
         onClose={() => setShareModalRecord(null)}
-        onSavePdf={(rec, partyName, fromLocation) => {
-          markRecordAsShared(rec, partyName, fromLocation);
+        onSavePdf={(rec, partyName, fromLocation, toLocation) => {
+          markRecordAsShared(rec, partyName, fromLocation, toLocation);
           const updated = {
             ...rec,
             companyId: rec.companyId || activeCompany,
             partyName: partyName.trim().toUpperCase(),
             fromCity: '',
+            toCity: '',
           };
           setViewingPdfRecord(updated);
           setShareModalRecord(null);

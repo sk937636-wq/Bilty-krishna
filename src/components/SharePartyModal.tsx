@@ -8,12 +8,18 @@ interface SharePartyModalProps {
   isSharing: boolean;
   activeCompany?: CompanyId;
   onClose: () => void;
-  onSavePdf: (record: BiltyRecord, partyName: string, fromLocation: string) => void;
+  onSavePdf: (
+    record: BiltyRecord,
+    partyName: string,
+    fromLocation: string,
+    toLocation: string
+  ) => void;
   onConfirmShare: (
     record: BiltyRecord,
     partyName: string,
     fileName: string,
-    fromLocation: string
+    fromLocation: string,
+    toLocation: string
   ) => void;
 }
 
@@ -56,16 +62,20 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
 }) => {
   const [partyName, setPartyName] = useState('');
   const [fromLocation, setFromLocation] = useState('');
+  const [toLocation, setToLocation] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [isFromFocused, setIsFromFocused] = useState(false);
+  const [isToFocused, setIsToFocused] = useState(false);
 
   useEffect(() => {
     if (record) {
       setPartyName((record.partyName || record.consigneeName || '').toUpperCase());
       setFromLocation((record.fromCity || '').toUpperCase());
+      setToLocation((record.toCity || '').toUpperCase());
     } else {
       setPartyName('');
       setFromLocation('');
+      setToLocation('');
     }
   }, [record]);
 
@@ -84,13 +94,20 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
     [record]
   );
 
+  const toFieldUid = useMemo(
+    () => `krl_to_${Math.random().toString(36).slice(2, 10)}`,
+    [record]
+  );
+
   if (!record) return null;
 
   const cleanParty = partyName.trim().toUpperCase();
   const cleanFrom = fromLocation.trim().toUpperCase().slice(0, 128);
+  const cleanTo = toLocation.trim().toUpperCase().slice(0, 128);
   const lrPart = (record.lrNo || 'LR').trim().toUpperCase();
   const isFloating = isFocused || partyName.length > 0;
   const isFromFloating = isFromFocused || fromLocation.length > 0;
+  const isToFloating = isToFocused || toLocation.length > 0;
 
   const isKtc = (record?.companyId || activeCompany) === 'KTC';
   const boxFill = isKtc ? '#FEE2E2' : '#DBEAFE';
@@ -98,12 +115,12 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
   const handleTriggerShare = () => {
     if (!cleanParty || isSharing) return;
     const finalBaseName = `${lrPart} - ${dd} ${cleanParty}`;
-    onConfirmShare(record, cleanParty, finalBaseName, cleanFrom);
+    onConfirmShare(record, cleanParty, finalBaseName, cleanFrom, cleanTo);
   };
 
   const handleTriggerSavePdf = () => {
     if (!cleanParty) return;
-    onSavePdf(record, cleanParty, cleanFrom);
+    onSavePdf(record, cleanParty, cleanFrom, cleanTo);
   };
 
   return (
@@ -116,28 +133,28 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
         className="bg-white rounded-2xl w-full max-w-md border-2 border-slate-950 shadow-2xl overflow-hidden p-4 space-y-3"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Row 1: Two Side-by-Side Inputs (KISKO DI & FROM) */}
-        <div className="grid grid-cols-2 gap-3">
-          {/* Left: KISKO DI (Party Name Input Box) */}
+        {/* Row 1: 3-Column Inputs (FROM | KISKO DI | TO) */}
+        <div className="grid grid-cols-3 gap-2.5">
+          {/* 1. FROM (Home-Only Location Input Box) */}
           <div className="relative pt-1">
             <fieldset
               style={{ backgroundColor: boxFill }}
               className={`relative w-full h-16 m-0 p-0 border-[2.5px] border-slate-950 rounded-[12px] transition-all ${
-                isFocused ? 'ring-2 ring-slate-900/20' : ''
+                isFromFocused ? 'ring-2 ring-slate-900/20' : ''
               }`}
             >
               <legend
                 align="center"
-                className={`mx-auto h-0 text-[13px] font-black uppercase tracking-wide select-none overflow-hidden transition-all duration-150 ${
-                  isFloating ? 'px-2 max-w-full' : 'px-0 max-w-0'
+                className={`mx-auto h-0 text-[11px] sm:text-[12px] font-black uppercase tracking-wide select-none overflow-hidden transition-all duration-150 ${
+                  isFromFloating ? 'px-1.5 max-w-full' : 'px-0 max-w-0'
                 }`}
               >
-                <span className="opacity-0">KISKO DI</span>
+                <span className="opacity-0">FROM</span>
               </legend>
 
               <input
-                id={fieldUid}
-                name={fieldUid}
+                id={fromFieldUid}
+                name={fromFieldUid}
                 type="search"
                 inputMode="search"
                 enterKeyHint="next"
@@ -149,81 +166,6 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
                 data-form-type="other"
                 data-lpignore="true"
                 autoFocus
-                disabled={isSharing}
-                maxLength={256}
-                value={partyName}
-                onFocus={() => setIsFocused(true)}
-                onBlur={() => setIsFocused(false)}
-                onChange={(e) => setPartyName(e.target.value.toUpperCase())}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    if (cleanParty) handleTriggerSavePdf();
-                  }
-                }}
-                style={{
-                  fontFamily: "'Calibri', sans-serif",
-                  fontWeight: 900,
-                  WebkitTextStroke: '0.4px currentColor',
-                  textAlign: 'center',
-                  transform: 'scaleY(1.22)',
-                  transformOrigin: 'center',
-                }}
-                className="w-full h-full bg-transparent border-none px-3 text-[16px] font-black text-slate-950 uppercase tracking-wide outline-none appearance-none text-center"
-              />
-            </fieldset>
-
-            <label
-              htmlFor={fieldUid}
-              style={{
-                fontFamily: "'Calibri', sans-serif",
-                fontWeight: 900,
-                WebkitTextStroke: '0.35px currentColor',
-                transform: isFloating
-                  ? 'translate(-50%, -50%) scaleY(1.25)'
-                  : 'translate(-50%, -50%) scaleY(1.22)',
-                transformOrigin: 'center center',
-              }}
-              className={`pointer-events-none absolute left-1/2 font-black uppercase tracking-wide text-center transition-all duration-150 ${
-                isFloating
-                  ? 'top-1 text-[12px] leading-none text-slate-950'
-                  : 'top-1/2 text-[15px] leading-none text-slate-900'
-              }`}
-            >
-              KISKO DI
-            </label>
-          </div>
-
-          {/* Right: FROM (Home-Only Location Input Box) */}
-          <div className="relative pt-1">
-            <fieldset
-              style={{ backgroundColor: boxFill }}
-              className={`relative w-full h-16 m-0 p-0 border-[2.5px] border-slate-950 rounded-[12px] transition-all ${
-                isFromFocused ? 'ring-2 ring-slate-900/20' : ''
-              }`}
-            >
-              <legend
-                align="center"
-                className={`mx-auto h-0 text-[13px] font-black uppercase tracking-wide select-none overflow-hidden transition-all duration-150 ${
-                  isFromFloating ? 'px-2 max-w-full' : 'px-0 max-w-0'
-                }`}
-              >
-                <span className="opacity-0">FROM</span>
-              </legend>
-
-              <input
-                id={fromFieldUid}
-                name={fromFieldUid}
-                type="search"
-                inputMode="search"
-                enterKeyHint="done"
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                aria-autocomplete="none"
-                data-form-type="other"
-                data-lpignore="true"
                 disabled={isSharing}
                 maxLength={128}
                 value={fromLocation}
@@ -244,7 +186,7 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
                   transform: 'scaleY(1.22)',
                   transformOrigin: 'center',
                 }}
-                className="w-full h-full bg-transparent border-none px-3 text-[16px] font-black text-slate-950 uppercase tracking-wide outline-none appearance-none text-center"
+                className="w-full h-full bg-transparent border-none px-2 text-[15px] sm:text-[16px] font-black text-slate-950 uppercase tracking-wide outline-none appearance-none text-center"
               />
             </fieldset>
 
@@ -259,13 +201,163 @@ export const SharePartyModal: React.FC<SharePartyModalProps> = ({
                   : 'translate(-50%, -50%) scaleY(1.22)',
                 transformOrigin: 'center center',
               }}
-              className={`pointer-events-none absolute left-1/2 font-black uppercase tracking-wide text-center transition-all duration-150 ${
+              className={`pointer-events-none absolute left-1/2 font-black uppercase tracking-wide text-center whitespace-nowrap transition-all duration-150 ${
                 isFromFloating
-                  ? 'top-1 text-[12px] leading-none text-slate-950'
-                  : 'top-1/2 text-[15px] leading-none text-slate-900'
+                  ? 'top-1 text-[11px] sm:text-[12px] leading-none text-slate-950'
+                  : 'top-1/2 text-[13px] sm:text-[15px] leading-none text-slate-900'
               }`}
             >
               FROM
+            </label>
+          </div>
+
+          {/* 2. KISKO DI (Party Name Input Box) */}
+          <div className="relative pt-1">
+            <fieldset
+              style={{ backgroundColor: boxFill }}
+              className={`relative w-full h-16 m-0 p-0 border-[2.5px] border-slate-950 rounded-[12px] transition-all ${
+                isFocused ? 'ring-2 ring-slate-900/20' : ''
+              }`}
+            >
+              <legend
+                align="center"
+                className={`mx-auto h-0 text-[11px] sm:text-[12px] font-black uppercase tracking-wide select-none overflow-hidden transition-all duration-150 ${
+                  isFloating ? 'px-1.5 max-w-full' : 'px-0 max-w-0'
+                }`}
+              >
+                <span className="opacity-0">KISKO DI</span>
+              </legend>
+
+              <input
+                id={fieldUid}
+                name={fieldUid}
+                type="search"
+                inputMode="search"
+                enterKeyHint="next"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                aria-autocomplete="none"
+                data-form-type="other"
+                data-lpignore="true"
+                disabled={isSharing}
+                maxLength={256}
+                value={partyName}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
+                onChange={(e) => setPartyName(e.target.value.toUpperCase())}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (cleanParty) handleTriggerSavePdf();
+                  }
+                }}
+                style={{
+                  fontFamily: "'Calibri', sans-serif",
+                  fontWeight: 900,
+                  WebkitTextStroke: '0.4px currentColor',
+                  textAlign: 'center',
+                  transform: 'scaleY(1.22)',
+                  transformOrigin: 'center',
+                }}
+                className="w-full h-full bg-transparent border-none px-2 text-[15px] sm:text-[16px] font-black text-slate-950 uppercase tracking-wide outline-none appearance-none text-center"
+              />
+            </fieldset>
+
+            <label
+              htmlFor={fieldUid}
+              style={{
+                fontFamily: "'Calibri', sans-serif",
+                fontWeight: 900,
+                WebkitTextStroke: '0.35px currentColor',
+                transform: isFloating
+                  ? 'translate(-50%, -50%) scaleY(1.25)'
+                  : 'translate(-50%, -50%) scaleY(1.22)',
+                transformOrigin: 'center center',
+              }}
+              className={`pointer-events-none absolute left-1/2 font-black uppercase tracking-wide text-center whitespace-nowrap transition-all duration-150 ${
+                isFloating
+                  ? 'top-1 text-[11px] sm:text-[12px] leading-none text-slate-950'
+                  : 'top-1/2 text-[13px] sm:text-[15px] leading-none text-slate-900'
+              }`}
+            >
+              KISKO DI
+            </label>
+          </div>
+
+          {/* 3. TO (Home-Only Destination Input Box) */}
+          <div className="relative pt-1">
+            <fieldset
+              style={{ backgroundColor: boxFill }}
+              className={`relative w-full h-16 m-0 p-0 border-[2.5px] border-slate-950 rounded-[12px] transition-all ${
+                isToFocused ? 'ring-2 ring-slate-900/20' : ''
+              }`}
+            >
+              <legend
+                align="center"
+                className={`mx-auto h-0 text-[11px] sm:text-[12px] font-black uppercase tracking-wide select-none overflow-hidden transition-all duration-150 ${
+                  isToFloating ? 'px-1.5 max-w-full' : 'px-0 max-w-0'
+                }`}
+              >
+                <span className="opacity-0">TO</span>
+              </legend>
+
+              <input
+                id={toFieldUid}
+                name={toFieldUid}
+                type="search"
+                inputMode="search"
+                enterKeyHint="done"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                aria-autocomplete="none"
+                data-form-type="other"
+                data-lpignore="true"
+                disabled={isSharing}
+                maxLength={128}
+                value={toLocation}
+                onFocus={() => setIsToFocused(true)}
+                onBlur={() => setIsToFocused(false)}
+                onChange={(e) => setToLocation(e.target.value.toUpperCase())}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (cleanParty) handleTriggerSavePdf();
+                  }
+                }}
+                style={{
+                  fontFamily: "'Calibri', sans-serif",
+                  fontWeight: 900,
+                  WebkitTextStroke: '0.4px currentColor',
+                  textAlign: 'center',
+                  transform: 'scaleY(1.22)',
+                  transformOrigin: 'center',
+                }}
+                className="w-full h-full bg-transparent border-none px-2 text-[15px] sm:text-[16px] font-black text-slate-950 uppercase tracking-wide outline-none appearance-none text-center"
+              />
+            </fieldset>
+
+            <label
+              htmlFor={toFieldUid}
+              style={{
+                fontFamily: "'Calibri', sans-serif",
+                fontWeight: 900,
+                WebkitTextStroke: '0.35px currentColor',
+                transform: isToFloating
+                  ? 'translate(-50%, -50%) scaleY(1.25)'
+                  : 'translate(-50%, -50%) scaleY(1.22)',
+                transformOrigin: 'center center',
+              }}
+              className={`pointer-events-none absolute left-1/2 font-black uppercase tracking-wide text-center whitespace-nowrap transition-all duration-150 ${
+                isToFloating
+                  ? 'top-1 text-[11px] sm:text-[12px] leading-none text-slate-950'
+                  : 'top-1/2 text-[13px] sm:text-[15px] leading-none text-slate-900'
+              }`}
+            >
+              TO
             </label>
           </div>
         </div>

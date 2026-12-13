@@ -214,7 +214,7 @@ export const InAppBiltyPdfModal: React.FC<InAppBiltyPdfModalProps> = ({
           >
             <div ref={previewRef} style={{ width: `${DOC_TABLE_WIDTH_PX}px` }}>
               <BiltyPreview
-                bilty={{ ...record, fromCity: '' }}
+                bilty={{ ...record, fromCity: '', toCity: '' }}
                 company={companyProfile}
                 isPrintMode={true}
                 isEditable={false}
