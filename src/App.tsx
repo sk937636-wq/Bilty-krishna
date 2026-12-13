@@ -965,9 +965,9 @@ export default function App() {
                           }}
                           aria-label="Edit Bilty"
                           title="EDIT"
-                          className="-mr-2 justify-self-end w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-amber-600 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                          className="-mr-2 justify-self-end w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-amber-700 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
                         >
-                          <Pencil className="w-[22px] h-[22px]" strokeWidth={3.25} />
+                          <Pencil className="w-6 h-6" strokeWidth={3.5} fill="#FCD34D" />
                         </button>
                       </div>
                     </div>
