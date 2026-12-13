@@ -841,14 +841,12 @@ export default function App() {
                           style={{
                             fontFamily: "'Calibri', sans-serif",
                             fontWeight: 900,
-                            WebkitTextStroke: isKtc ? '0.4px #450A0A' : '0.4px #020617',
+                            WebkitTextStroke: '0.4px currentColor',
                             display: 'inline-block',
                             transform: 'scaleY(1.22)',
                             transformOrigin: 'center center',
                           }}
-                          className={`text-[18px] font-black tracking-normal leading-[1.35] whitespace-nowrap uppercase text-center justify-self-center ${
-                            isKtc ? 'text-red-950' : 'text-slate-950'
-                          }`}
+                          className="text-[18px] font-black tracking-normal leading-[1.35] whitespace-nowrap uppercase text-center justify-self-center text-purple-700"
                         >
                           {rec.lrNo}
                         </span>
@@ -944,9 +942,7 @@ export default function App() {
                             transform: 'scaleY(1.22)',
                             transformOrigin: 'center center',
                           }}
-                          className={`min-w-0 max-w-full text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-center select-none ${
-                            isKtc ? 'text-red-700' : 'text-blue-700'
-                          }`}
+                          className="min-w-0 max-w-full text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-center select-none text-purple-700"
                         >
                           {rec.partyName || ''}
                         </span>
