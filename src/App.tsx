@@ -830,20 +830,18 @@ export default function App() {
                         isKtc ? 'border-red-900' : 'border-blue-900'
                       } px-2.5 pt-2.5 pb-1 shadow-2xs flex flex-col gap-0.5`}
                     >
-                      {/* Top Row: Left = DD MMM YYYY | Center = LR NO | Right = Full Vehicle No */}
+                      {/* Top Row (Black): Left = DD MMM YYYY | Center = LR NO | Right = Full Vehicle No */}
                       <div className="w-full min-w-0 py-0.5 select-none grid grid-cols-[auto_1fr_auto] items-baseline gap-2">
                         <span
                           style={{
                             fontFamily: "'Calibri', sans-serif",
                             fontWeight: 900,
-                            WebkitTextStroke: isKtc ? '0.4px #450A0A' : '0.4px #020617',
+                            WebkitTextStroke: '0.4px #000000',
                             display: 'inline-block',
                             transform: 'scaleY(1.22)',
                             transformOrigin: 'left center',
                           }}
-                          className={`text-[18px] font-black tracking-normal leading-[1.35] whitespace-nowrap uppercase text-left ${
-                            isKtc ? 'text-red-950' : 'text-slate-950'
-                          }`}
+                          className="text-[18px] font-black tracking-normal leading-[1.35] whitespace-nowrap uppercase text-left text-black"
                         >
                           {formattedFullDate}
                         </span>
@@ -852,12 +850,12 @@ export default function App() {
                           style={{
                             fontFamily: "'Calibri', sans-serif",
                             fontWeight: 900,
-                            WebkitTextStroke: '0.4px currentColor',
+                            WebkitTextStroke: '0.4px #000000',
                             display: 'inline-block',
                             transform: 'scaleY(1.22)',
                             transformOrigin: 'center center',
                           }}
-                          className="text-[18px] font-black tracking-normal leading-[1.35] whitespace-nowrap uppercase text-center justify-self-center text-purple-700"
+                          className="text-[18px] font-black tracking-normal leading-[1.35] whitespace-nowrap uppercase text-center justify-self-center text-black"
                         >
                           {rec.lrNo}
                         </span>
@@ -866,36 +864,41 @@ export default function App() {
                           style={{
                             fontFamily: "'Calibri', sans-serif",
                             fontWeight: 900,
-                            WebkitTextStroke: isKtc ? '0.4px #450A0A' : '0.4px #020617',
+                            WebkitTextStroke: '0.4px #000000',
                             display: 'inline-block',
                             transform: 'scaleY(1.22)',
                             transformOrigin: 'right center',
                           }}
-                          className={`text-[18px] font-black tracking-normal leading-[1.35] whitespace-nowrap uppercase text-right justify-self-end ${
-                            isKtc ? 'text-red-950' : 'text-slate-950'
-                          }`}
+                          className="text-[18px] font-black tracking-normal leading-[1.35] whitespace-nowrap uppercase text-right justify-self-end text-black"
                         >
                           {fullVehicleNo}
                         </span>
                       </div>
 
-                      {/* Second Row: Left = FROM | Center = TO (Opens In-App Preview) | Right = TO City */}
+                      {/* Second Row (Blue): Left = FROM | Center = TO (Opens In-App Preview) | Right = TO City */}
                       <div className="w-full min-w-0 grid grid-cols-[1fr_auto_1fr] items-center gap-2 min-h-[32px]">
-                        <span
-                          style={{
-                            fontFamily: "'Calibri', sans-serif",
-                            fontWeight: 900,
-                            WebkitTextStroke: '0.4px currentColor',
-                            display: 'block',
-                            transform: 'scaleY(1.22)',
-                            transformOrigin: 'left center',
-                          }}
-                          className={`min-w-0 text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-left select-none ${
-                            isKtc ? 'text-red-700' : 'text-blue-700'
-                          }`}
-                        >
-                          {cleanFromCity}
-                        </span>
+                        {cleanFromCity ? (
+                          <span
+                            style={{
+                              fontFamily: "'Calibri', sans-serif",
+                              fontWeight: 900,
+                              WebkitTextStroke: '0.4px currentColor',
+                              display: 'block',
+                              transform: 'scaleY(1.22)',
+                              transformOrigin: 'left center',
+                            }}
+                            className="min-w-0 text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-left select-none text-blue-700"
+                          >
+                            {cleanFromCity}
+                          </span>
+                        ) : (
+                          <div
+                            aria-label="FROM pending"
+                            className={`w-full h-7 rounded-lg select-none ${
+                              isKtc ? 'bg-green-500' : 'bg-red-300'
+                            }`}
+                          />
+                        )}
 
                         <button
                           type="button"
@@ -905,9 +908,9 @@ export default function App() {
                           style={{
                             fontFamily: "'Calibri', sans-serif",
                             fontWeight: 900,
-                            WebkitTextStroke: '0.35px currentColor',
+                            WebkitTextStroke: '0.4px currentColor',
                           }}
-                          className="justify-self-center px-2.5 h-8 rounded-lg bg-white hover:bg-green-50 text-green-600 active:scale-95 flex items-center justify-center transition-all cursor-pointer text-[16px] font-black tracking-wider uppercase select-none"
+                          className="justify-self-center px-2 h-8 rounded-lg bg-white hover:bg-blue-50 text-blue-700 active:scale-95 flex items-center justify-center transition-all cursor-pointer text-[18px] font-black tracking-wide leading-[1.3] uppercase select-none"
                         >
                           <span style={{ display: 'inline-block', transform: 'scaleY(1.22)' }}>
                             TO
@@ -924,9 +927,7 @@ export default function App() {
                               transform: 'scaleY(1.22)',
                               transformOrigin: 'right center',
                             }}
-                            className={`min-w-0 text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-right select-none ${
-                              isKtc ? 'text-red-700' : 'text-blue-700'
-                            }`}
+                            className="min-w-0 text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-right select-none text-blue-700"
                           >
                             {cleanToCity}
                           </span>
@@ -940,7 +941,7 @@ export default function App() {
                         )}
                       </div>
 
-                      {/* Third Row: Left = Delete Button | Center = Party Name | Right = Edit Button */}
+                      {/* Third Row (Purple): Left = Delete Button | Center = Party Name | Right = Edit Button */}
                       <div className="w-full min-w-0 grid grid-cols-[auto_1fr_auto] items-center gap-2">
                         {/* Delete Action Button (Left) */}
                         <button
@@ -948,7 +949,7 @@ export default function App() {
                           onClick={() => setDeletingRecord(rec)}
                           aria-label="Delete Bilty"
                           title="DELETE"
-                          className="-ml-2 justify-self-start w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-red-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                          className="-ml-2 justify-self-start w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-purple-50 text-purple-700 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
                         >
                           <Trash2 className="w-[22px] h-[22px]" strokeWidth={3.25} />
                         </button>
@@ -977,9 +978,9 @@ export default function App() {
                           }}
                           aria-label="Edit Bilty"
                           title="EDIT"
-                          className="-mr-2 justify-self-end w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-slate-50 text-amber-500 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                          className="-mr-2 justify-self-end w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-purple-50 text-purple-700 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
                         >
-                          <Pencil className="w-6 h-6" strokeWidth={3.5} fill="#FEF3C7" />
+                          <Pencil className="w-6 h-6" strokeWidth={3.5} fill="#EDE9FE" />
                         </button>
                       </div>
                     </div>
