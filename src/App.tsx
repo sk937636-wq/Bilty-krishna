@@ -941,7 +941,7 @@ export default function App() {
                         )}
                       </div>
 
-                      {/* Third Row (Purple): Left = Delete Button | Center = Party Name | Right = Edit Button */}
+                      {/* Third Row (Light Teal): Left = Delete Button | Center = Party Name | Right = Edit Button */}
                       <div className="w-full min-w-0 grid grid-cols-[auto_1fr_auto] items-center gap-2">
                         {/* Delete Action Button (Left) */}
                         <button
@@ -949,7 +949,7 @@ export default function App() {
                           onClick={() => setDeletingRecord(rec)}
                           aria-label="Delete Bilty"
                           title="DELETE"
-                          className="-ml-2 justify-self-start w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-purple-50 text-purple-700 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                          className="-ml-2 justify-self-start w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-teal-50 text-teal-500 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
                         >
                           <Trash2 className="w-[22px] h-[22px]" strokeWidth={3.25} />
                         </button>
@@ -964,7 +964,7 @@ export default function App() {
                             transform: 'scaleY(1.22)',
                             transformOrigin: 'center center',
                           }}
-                          className="min-w-0 max-w-full text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-center select-none text-purple-700"
+                          className="min-w-0 max-w-full text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-center select-none text-teal-500"
                         >
                           {rec.partyName || ''}
                         </span>
@@ -978,9 +978,9 @@ export default function App() {
                           }}
                           aria-label="Edit Bilty"
                           title="EDIT"
-                          className="-mr-2 justify-self-end w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-purple-50 text-purple-700 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                          className="-mr-2 justify-self-end w-11 sm:w-12 h-9 rounded-lg bg-white hover:bg-teal-50 text-teal-500 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
                         >
-                          <Pencil className="w-6 h-6" strokeWidth={3.5} fill="#EDE9FE" />
+                          <Pencil className="w-6 h-6" strokeWidth={3.5} fill="#CCFBF1" />
                         </button>
                       </div>
                     </div>
