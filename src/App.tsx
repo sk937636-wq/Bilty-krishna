@@ -11,6 +11,7 @@ import {
 import { AddBiltyModal } from './components/AddBiltyModal';
 import { BiltyPreview } from './components/BiltyPreview';
 import { FastScrollerLeft } from './components/FastScrollerLeft';
+import { InAppBiltyPdfModal } from './components/InAppBiltyPdfModal';
 import { LoginPage } from './components/LoginPage';
 import { getInDateDay } from './components/SharePartyModal';
 import { BiltyRecord, CompanyId } from './types';
@@ -122,6 +123,7 @@ export default function App() {
     toLocation: string;
     file: File;
   } | null>(null);
+  const [viewingPdfRecord, setViewingPdfRecord] = useState<BiltyRecord | null>(null);
   const menuContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -877,8 +879,8 @@ export default function App() {
                         </span>
                       </div>
 
-                      {/* Second Row: Left = FROM | Right = TO */}
-                      <div className="w-full min-w-0 grid grid-cols-[1fr_2.5rem_1fr] items-center gap-2 min-h-[28px] py-0.5">
+                      {/* Second Row: Left = FROM | Center = TO (Opens In-App Preview) | Right = TO City */}
+                      <div className="w-full min-w-0 grid grid-cols-[1fr_auto_1fr] items-center gap-2 min-h-[32px]">
                         <span
                           style={{
                             fontFamily: "'Calibri', sans-serif",
@@ -895,7 +897,22 @@ export default function App() {
                           {cleanFromCity}
                         </span>
 
-                        <div aria-hidden="true" />
+                        <button
+                          type="button"
+                          onClick={() => setViewingPdfRecord(rec)}
+                          aria-label="Open Bilty Preview"
+                          title="PREVIEW BILTY"
+                          style={{
+                            fontFamily: "'Calibri', sans-serif",
+                            fontWeight: 900,
+                            WebkitTextStroke: '0.35px currentColor',
+                          }}
+                          className="justify-self-center px-2.5 h-8 rounded-lg bg-white hover:bg-green-50 text-green-600 active:scale-95 flex items-center justify-center transition-all cursor-pointer text-[16px] font-black tracking-wider uppercase select-none"
+                        >
+                          <span style={{ display: 'inline-block', transform: 'scaleY(1.22)' }}>
+                            TO
+                          </span>
+                        </button>
 
                         {cleanToCity ? (
                           <span
@@ -1126,6 +1143,13 @@ export default function App() {
         isSharing={Boolean(sharingId)}
         onSave={handleSaveBilty}
         onSaveAndSharePdf={handleSaveAndShareBiltyPdf}
+      />
+
+      {/* In-App Full Bilty PDF Viewer Modal (Triggered on clicking TO in Row 2 center) */}
+      <InAppBiltyPdfModal
+        record={viewingPdfRecord}
+        activeCompany={activeCompany}
+        onClose={() => setViewingPdfRecord(null)}
       />
     </div>
   );
