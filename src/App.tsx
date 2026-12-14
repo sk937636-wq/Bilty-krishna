@@ -718,7 +718,7 @@ export default function App() {
               </button>
 
               {isMenuOpen && (
-                <div className="absolute right-0 mt-2 w-[116px] sm:w-[128px] h-[156px] bg-white border-[2px] border-slate-900 rounded-xl shadow-xl z-50 overflow-hidden flex flex-col">
+                <div className="absolute right-0 mt-2 w-[116px] sm:w-[128px] h-[118px] bg-white border-[2px] border-slate-900 rounded-xl shadow-xl z-50 overflow-hidden flex flex-col">
                   {/* Company 1: ROADLINES */}
                   <button
                     type="button"
@@ -732,7 +732,7 @@ export default function App() {
                       fontWeight: 900,
                       WebkitTextStroke: '0.35px currentColor',
                     }}
-                    className={`flex-1 w-full px-1.5 text-center text-[15px] font-black flex items-center justify-center transition-colors cursor-pointer uppercase tracking-wide border-b border-slate-200 whitespace-nowrap ${
+                    className={`flex-1 w-full px-1.5 text-center text-[14px] font-black flex items-center justify-center transition-colors cursor-pointer uppercase tracking-wide border-b border-slate-200 whitespace-nowrap ${
                       activeCompany === 'KRL'
                         ? 'bg-[#DBEAFE] text-blue-950'
                         : 'text-slate-950 hover:bg-slate-100'
@@ -756,7 +756,7 @@ export default function App() {
                       fontWeight: 900,
                       WebkitTextStroke: '0.35px currentColor',
                     }}
-                    className={`flex-1 w-full px-1.5 text-center text-[15px] font-black flex items-center justify-center transition-colors cursor-pointer uppercase tracking-wide border-b border-slate-200 whitespace-nowrap ${
+                    className={`flex-1 w-full px-1.5 text-center text-[14px] font-black flex items-center justify-center transition-colors cursor-pointer uppercase tracking-wide border-b border-slate-200 whitespace-nowrap ${
                       activeCompany === 'KTC'
                         ? 'bg-[#FEE2E2] text-red-950'
                         : 'text-slate-950 hover:bg-slate-100'
@@ -778,7 +778,7 @@ export default function App() {
                       fontWeight: 900,
                       WebkitTextStroke: '0.35px currentColor',
                     }}
-                    className="flex-1 w-full px-1.5 text-center text-[15px] font-black text-red-600 hover:bg-red-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer uppercase tracking-wide whitespace-nowrap"
+                    className="flex-1 w-full px-1.5 text-center text-[14px] font-black text-red-600 hover:bg-red-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer uppercase tracking-wide whitespace-nowrap"
                   >
                     <LogOut className="w-4 h-4 stroke-[2.75] shrink-0" />
                     <span style={{ display: 'inline-block', transform: 'scaleY(1.22)' }}>
