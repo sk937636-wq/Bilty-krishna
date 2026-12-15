@@ -60,6 +60,8 @@ const OutlinedFloatingField: React.FC<FloatingFieldProps> = ({
   );
   const containerRef = useRef<HTMLDivElement | null>(null);
   const isFloating = isFocused || value.length > 0;
+  const hasValue = value.trim().length > 0;
+  const activeBg = hasError ? '#FECACA' : hasValue ? fillHex : '#FFFFFF';
 
   const ensureVisibleAboveKeyboard = () => {
     const el = containerRef.current;
@@ -77,10 +79,10 @@ const OutlinedFloatingField: React.FC<FloatingFieldProps> = ({
       style={{ fontFamily: "'Calibri', sans-serif" }}
     >
       <fieldset
-        style={{ backgroundColor: hasError ? '#FECACA' : fillHex }}
+        style={{ backgroundColor: activeBg }}
         className={`relative w-full h-[52px] sm:h-16 m-0 p-0 border-[2.5px] ${
           hasError ? 'border-red-600' : 'border-slate-950'
-        } rounded-[12px] transition-all ${
+        } rounded-[12px] transition-all duration-150 ${
           isFocused ? 'ring-2 ring-slate-900/20' : ''
         }`}
       >
@@ -494,7 +496,7 @@ export const AddBiltyModal: React.FC<AddBiltyModalProps> = ({
                   className={`w-full h-[52px] sm:h-16 rounded-[12px] border-[2.5px] border-slate-950 text-slate-950 text-[18px] sm:text-[20px] font-black shadow-xs transition-all uppercase flex items-center justify-center tracking-wide whitespace-nowrap ${
                     canSave
                       ? 'bg-[#BBF7D0] hover:bg-[#86EFAC] cursor-pointer'
-                      : 'bg-[#DCFCE7] cursor-not-allowed opacity-60'
+                      : 'bg-white cursor-not-allowed opacity-60'
                   }`}
                 >
                   <span style={{ display: 'inline-block', transform: 'scaleY(1.22)' }}>
@@ -536,7 +538,7 @@ export const AddBiltyModal: React.FC<AddBiltyModalProps> = ({
                   className={`w-full h-[52px] sm:h-16 rounded-[12px] border-[2.5px] border-slate-950 text-slate-950 text-[18px] sm:text-[20px] font-black shadow-xs transition-all uppercase flex items-center justify-center gap-2 tracking-wide whitespace-nowrap ${
                     canSharePdf
                       ? 'bg-[#FEF9C3] hover:bg-[#FEF08A] cursor-pointer'
-                      : 'bg-[#FEFCE8] cursor-not-allowed opacity-60'
+                      : 'bg-white cursor-not-allowed opacity-60'
                   }`}
                 >
                   {isSharing ? (

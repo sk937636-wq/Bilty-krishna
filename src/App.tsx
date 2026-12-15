@@ -955,19 +955,28 @@ export default function App() {
                         </button>
 
                         {/* Party Name (Center) */}
-                        <span
-                          style={{
-                            fontFamily: "'Calibri', sans-serif",
-                            fontWeight: 900,
-                            WebkitTextStroke: '0.4px currentColor',
-                            display: 'block',
-                            transform: 'scaleY(1.22)',
-                            transformOrigin: 'center center',
-                          }}
-                          className="min-w-0 max-w-full text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-center select-none text-teal-500"
-                        >
-                          {rec.partyName || ''}
-                        </span>
+                        {String(rec.partyName || '').trim() ? (
+                          <span
+                            style={{
+                              fontFamily: "'Calibri', sans-serif",
+                              fontWeight: 900,
+                              WebkitTextStroke: '0.4px currentColor',
+                              display: 'block',
+                              transform: 'scaleY(1.22)',
+                              transformOrigin: 'center center',
+                            }}
+                            className="min-w-0 max-w-full text-[18px] font-black tracking-wide leading-[1.3] uppercase truncate text-center select-none text-teal-500"
+                          >
+                            {rec.partyName}
+                          </span>
+                        ) : (
+                          <div
+                            aria-label="Party Name pending"
+                            className={`w-full h-7 rounded-lg select-none ${
+                              isKtc ? 'bg-green-500' : 'bg-red-300'
+                            }`}
+                          />
+                        )}
 
                         {/* Edit Action Button (Right) */}
                         <button
